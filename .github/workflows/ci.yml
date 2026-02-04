@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    paths:
+      - "AWS/Opensearch/MetricDashboards/src/**"
+      - "AWS/Opensearch/MetricDashboards/tests/**"
+  push:
+    branches: [main]
+    paths:
+      - "AWS/Opensearch/MetricDashboards/src/**"
+      - "AWS/Opensearch/MetricDashboards/tests/**"
+
+defaults:
+  run:
+    working-directory: AWS/Opensearch/MetricDashboards
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv venv .venv
+      - run: uv pip install --python .venv/bin/python -r tests/requirements-dev.txt
+      - run: .venv/bin/ruff check src/
+      - run: .venv/bin/ruff format --check src/
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv venv .venv
+      - run: uv pip install --python .venv/bin/python -r src/requirements.txt -r tests/requirements-dev.txt
+      - run: .venv/bin/python -m pytest tests/unit/ -v
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    services:
+      localstack:
+        image: localstack/localstack:latest
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: es,cloudwatch,logs
+          DEFAULT_REGION: eu-west-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv venv .venv
+      - run: uv pip install --python .venv/bin/python -r src/requirements.txt -r tests/requirements-dev.txt
+      - run: .venv/bin/python -m pytest tests/integration/ -v
+        env:
+          LOCALSTACK_URL: http://localhost:4566
