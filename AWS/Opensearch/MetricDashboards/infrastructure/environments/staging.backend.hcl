@@ -1,5 +1,5 @@
-bucket         = "autoalarms-terraform-state-staging"
-key            = "opensearch-dashboards/terraform.tfstate"
-region         = "eu-west-1"
-dynamodb_table = "autoalarms-terraform-lock-staging"
-encrypt        = true
+bucket       = "cymfony"
+key          = "AutoAlarms/AWS/Opensearch/MetricDashboards/opensearch-dashboards/Stage/terraform.tfstate"
+region       = "eu-north-1"
+use_lockfile = true
+encrypt      = true

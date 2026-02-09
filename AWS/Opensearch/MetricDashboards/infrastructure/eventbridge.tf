@@ -4,10 +4,10 @@ resource "aws_cloudwatch_event_rule" "lifecycle_rule" {
   state       = "ENABLED"
 
   event_pattern = jsonencode({
-    source      = ["aws.es"]
+    source      = ["aws.es", "aws.opensearch"]
     detail-type = ["AWS API Call via CloudTrail"]
     detail = {
-      eventSource = ["es.amazonaws.com"]
+      eventSource = ["es.amazonaws.com", "opensearch.amazonaws.com"]
       eventName   = ["CreateDomain", "DeleteDomain", "UpdateDomainConfig"]
     }
   })

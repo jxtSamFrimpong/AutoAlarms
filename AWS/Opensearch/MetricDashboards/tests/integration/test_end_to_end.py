@@ -1,5 +1,6 @@
 import json
 import pytest
+from metrics import METRICS
 
 pytestmark = pytest.mark.integration
 
@@ -28,8 +29,8 @@ def test_dashboard_readable_from_cloudwatch(cw_client):
     assert 'widgets' in dashboard
 
 
-def test_dashboard_contains_storage_widget(cw_client):
-    """Verify the persisted dashboard has a storage percentage widget."""
+def test_dashboard_contains_storage_widgets(cw_client):
+    """Verify the persisted dashboard has both free storage percentage widgets."""
     from handler import lambda_handler
     lambda_handler({}, None)
 
@@ -37,28 +38,43 @@ def test_dashboard_contains_storage_widget(cw_client):
     dashboard = json.loads(response['DashboardBody'])
 
     titles = [w['properties'].get('title', '') for w in dashboard['widgets']]
-    assert any('Storage Used %' in t for t in titles)
+    assert 'Total Free Storage %' in titles
+    assert 'Minimum Free Storage % (per node)' in titles
 
 
-def test_dashboard_has_six_widgets(cw_client):
-    """One domain should produce exactly 6 widgets."""
+def test_dashboard_has_correct_widget_count(cw_client):
+    """One domain should produce 2 storage + all metric widgets."""
     from handler import lambda_handler
     lambda_handler({}, None)
 
     response = cw_client.get_dashboard(DashboardName='IntegrationTest-Dashboard')
     dashboard = json.loads(response['DashboardBody'])
 
-    assert len(dashboard['widgets']) == 6
+    expected_count = 2 + len(METRICS)  # 2 storage + all metrics
+    assert len(dashboard['widgets']) == expected_count
 
 
-def test_storage_math_uses_correct_total(cw_client):
-    """Verify metric math expression uses 10GB * 1 node * 1024 = 10240 MB."""
+def test_total_free_storage_math(cw_client):
+    """Verify metric math uses total: 10GB * 1 node * 1024 = 10240 MB."""
     from handler import lambda_handler
     lambda_handler({}, None)
 
     response = cw_client.get_dashboard(DashboardName='IntegrationTest-Dashboard')
     dashboard = json.loads(response['DashboardBody'])
 
-    storage_widget = dashboard['widgets'][0]
-    expression = storage_widget['properties']['metrics'][0][0]['expression']
+    total_widget = dashboard['widgets'][0]
+    expression = total_widget['properties']['metrics'][0][0]['expression']
+    assert '10240' in expression
+
+
+def test_min_free_storage_math(cw_client):
+    """Verify metric math uses per-node: 10GB * 1024 = 10240 MB."""
+    from handler import lambda_handler
+    lambda_handler({}, None)
+
+    response = cw_client.get_dashboard(DashboardName='IntegrationTest-Dashboard')
+    dashboard = json.loads(response['DashboardBody'])
+
+    min_widget = dashboard['widgets'][1]
+    expression = min_widget['properties']['metrics'][0][0]['expression']
     assert '10240' in expression

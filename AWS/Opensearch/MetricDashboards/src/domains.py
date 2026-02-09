@@ -23,7 +23,7 @@ def get_domain_configurations(domain_names):
             domain_config = response['DomainConfig']
 
             ebs_options = domain_config.get('EBSOptions', {}).get('Options', {})
-            cluster_config = domain_config.get('ElasticsearchClusterConfig', {}).get('Options', {})
+            cluster_config = domain_config.get('ClusterConfig', {}).get('Options', {})
 
             volume_size_gb = ebs_options.get('VolumeSize', 0)
             instance_count = cluster_config.get('InstanceCount', 0)

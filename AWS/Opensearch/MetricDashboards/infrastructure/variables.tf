@@ -54,12 +54,14 @@ variable "log_level" {
   default     = "INFO"
 }
 
-variable "Environment" {
-  default = "Dev"
+variable "environment" {
+  description = "Deployment environment"
+  type        = string
+  default     = "dev"
 }
 
-variable "AutoAlarms" {
-  default = {
-    Version = "0.0.1"
-  }
+variable "autoalarms_version" {
+  description = "AutoAlarms product version"
+  type        = string
+  default     = "0.0.1"
 }

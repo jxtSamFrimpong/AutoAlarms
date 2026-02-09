@@ -1,67 +1,48 @@
+"""Dashboard builder for OpenSearch metrics."""
+
 import json
 from botocore.exceptions import ClientError
-from config import DASHBOARD_NAME, WIDGET_HEIGHT, WIDGETS_PER_ROW, cloudwatch_client, logger
-from widgets import create_storage_percentage_widget, create_metric_widget
+from config import DASHBOARD_NAME, WIDGET_HEIGHT, GRID_WIDTH, cloudwatch_client, logger
+from metrics import METRICS
+from widgets import create_metric_widget, create_total_free_storage_widget, create_min_free_storage_widget
+
+WIDGETS_PER_ROW = 2
+WIDGET_WIDTH = GRID_WIDTH // WIDGETS_PER_ROW
+
 
 def build_dashboard(domain_configs):
+    """Build dashboard with one widget per metric, all domains in each widget."""
     widgets = []
+    domain_names = [cfg["domain_name"] for cfg in domain_configs]
     y_position = 0
 
-    for idx, config in enumerate(domain_configs):
-        domain_name = config['domain_name']
-        total_storage_mb = config['total_storage_mb']
+    # Storage widgets first (full width each)
+    total_free_widget = create_total_free_storage_widget(domain_configs, 0, y_position)
+    widgets.append(total_free_widget)
+    y_position += WIDGET_HEIGHT
 
-        x_position = (idx % WIDGETS_PER_ROW) * 6
-        if idx > 0 and idx % WIDGETS_PER_ROW == 0:
+    min_free_widget = create_min_free_storage_widget(domain_configs, 0, y_position)
+    widgets.append(min_free_widget)
+    y_position += WIDGET_HEIGHT
+
+    # All other metrics (2 per row)
+    for idx, metric_config in enumerate(METRICS):
+        col = idx % WIDGETS_PER_ROW
+        x_position = col * WIDGET_WIDTH
+
+        if col == 0 and idx > 0:
             y_position += WIDGET_HEIGHT
 
-        storage_widget = create_storage_percentage_widget(
-            domain_name, total_storage_mb, x_position, y_position
-        )
-        widgets.append(storage_widget)
+        # Override width for 2-column layout
+        widget = create_metric_widget(metric_config, domain_names, x_position, y_position)
+        widget["width"] = WIDGET_WIDTH
+        widgets.append(widget)
 
-        y_position += WIDGET_HEIGHT
+    return json.dumps({"widgets": widgets})
 
-        cpu_widget = create_metric_widget(
-            f"CPU Utilization - {domain_name}", "CPUUtilization",
-            domain_name, 0, y_position, 6, "Average", 100
-        )
-        widgets.append(cpu_widget)
-
-        jvm_widget = create_metric_widget(
-            f"JVM Memory Pressure - {domain_name}", "JVMMemoryPressure",
-            domain_name, 6, y_position, 6, "Maximum", 100
-        )
-        widgets.append(jvm_widget)
-
-        y_position += WIDGET_HEIGHT
-
-        search_widget = create_metric_widget(
-            f"Search Latency - {domain_name}", "SearchLatency",
-            domain_name, 0, y_position, 6, "Average"
-        )
-        widgets.append(search_widget)
-
-        indexing_widget = create_metric_widget(
-            f"Indexing Latency - {domain_name}", "IndexingLatency",
-            domain_name, 6, y_position, 6, "Average"
-        )
-        widgets.append(indexing_widget)
-
-        y_position += WIDGET_HEIGHT
-
-        cluster_widget = create_metric_widget(
-            f"Cluster Status - {domain_name}", "ClusterStatus.green",
-            domain_name, 0, y_position, 12, "Minimum", 1
-        )
-        widgets.append(cluster_widget)
-
-        y_position += WIDGET_HEIGHT + 1
-
-    dashboard = {"widgets": widgets}
-    return json.dumps(dashboard)
 
 def create_empty_dashboard():
+    """Create placeholder dashboard when no domains exist."""
     dashboard = {
         "widgets": [
             {
@@ -79,13 +60,16 @@ def create_empty_dashboard():
     }
     return json.dumps(dashboard)
 
+
 def update_dashboard(dashboard_body):
+    """Push dashboard to CloudWatch."""
     try:
         response = cloudwatch_client.put_dashboard(
             DashboardName=DASHBOARD_NAME,
             DashboardBody=dashboard_body
         )
-        logger.info(f"Dashboard '{DASHBOARD_NAME}' updated successfully. Response: {json.dumps(response)}")
+        logger.info(f"Dashboard '{DASHBOARD_NAME}' updated successfully.")
+        return response
     except ClientError as e:
         logger.error(f"Failed to update dashboard: {e}")
         raise

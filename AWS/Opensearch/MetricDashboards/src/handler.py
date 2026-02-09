@@ -18,7 +18,12 @@ def lambda_handler(event, context):
         else:
             domain_configs = get_domain_configurations(domains)
             logger.info(f"Retrieved configuration for {len(domain_configs)} domains")
-            dashboard_body = build_dashboard(domain_configs)
+
+            if not domain_configs:
+                logger.warning("No valid domain configs. Creating empty dashboard.")
+                dashboard_body = create_empty_dashboard()
+            else:
+                dashboard_body = build_dashboard(domain_configs)
 
         update_dashboard(dashboard_body)
 

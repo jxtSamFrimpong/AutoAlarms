@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.11"
 
   required_providers {
     aws = {
@@ -20,8 +20,8 @@ provider "aws" {
     tags = {
       Application      = "OpenSearch-Dashboard-Automation"
       ManagedBy        = "AutoAlarms"
-      Environment      = try(terraform.workspace, var.Environment)
-      AutoAlarmVersion = var.AutoAlarms.Version
+      Environment      = var.environment
+      AutoAlarmVersion = var.autoalarms_version
     }
   }
 }

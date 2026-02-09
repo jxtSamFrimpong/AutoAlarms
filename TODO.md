@@ -28,9 +28,10 @@
 
 ## 5. Terraform Remote State
 - [x] `backend.tf` — partial S3 backend config (values from -backend-config)
-- [x] `environments/staging.backend.hcl` — S3 bucket + DynamoDB lock table for staging
-- [x] `environments/production.backend.hcl` — S3 bucket + DynamoDB lock table for production
-- [x] `environments/staging.tfvars` — staging variables (DEBUG log level, -Staging dashboard name)
-- [x] `environments/production.tfvars` — production variables (INFO log level)
+- [x] `environments/staging.backend.hcl` — S3 bucket + native S3 locking (no DynamoDB)
+- [x] `environments/production.backend.hcl` — S3 bucket + native S3 locking (no DynamoDB)
+- [x] `environments/staging.tfvars` — staging variables (DEBUG log level, -Staging dashboard name, environment, autoalarms_version)
+- [x] `environments/production.tfvars` — production variables (INFO log level, environment, autoalarms_version)
 - [x] `deploy.yml` updated to pass `-backend-config` and `-var-file` per environment
-- **Requires:** S3 buckets and DynamoDB tables created before first `terraform init`
+- [x] Terraform >= 1.11 for S3 native locking (`use_lockfile = true`)
+- **Requires:** S3 buckets created before first `terraform init` (no DynamoDB needed)

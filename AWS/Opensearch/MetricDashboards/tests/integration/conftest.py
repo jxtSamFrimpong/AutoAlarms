@@ -45,10 +45,10 @@ def make_mock_es_client(domain_configs):
                 return {
                     'DomainConfig': {
                         'EBSOptions': {'Options': {'VolumeSize': d['volume_gb']}},
-                        'ElasticsearchClusterConfig': {
+                        'ClusterConfig': {
                             'Options': {
                                 'InstanceCount': d['instance_count'],
-                                'InstanceType': 't3.small.elasticsearch',
+                                'InstanceType': 't3.small.search',
                             }
                         }
                     }

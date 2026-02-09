@@ -17,7 +17,6 @@ resource "aws_lambda_function" "dashboard_updater" {
 
   environment {
     variables = {
-      AWS_REGION     = var.region
       DASHBOARD_NAME = var.dashboard_name
       ACCOUNT_ID     = var.account_id
       LOG_LEVEL      = var.log_level

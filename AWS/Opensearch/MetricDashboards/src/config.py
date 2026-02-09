@@ -9,9 +9,8 @@ LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
 
 GRID_WIDTH = 12
 WIDGET_HEIGHT = 6
-WIDGETS_PER_ROW = 2
 
-es_client = boto3.client('es', region_name=REGION)
+es_client = boto3.client('opensearch', region_name=REGION)
 cloudwatch_client = boto3.client('cloudwatch', region_name=REGION)
 
 logger = logging.getLogger()

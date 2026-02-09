@@ -4,7 +4,7 @@
 
 CloudWatch Metrics Explorer lacks native "Automatic Dashboards" for OpenSearch Service (unlike EC2 or Lambda). This leads to high operational maintenance as domains are added or removed.
 
-Additionally, the standard `FreeStorageSpace` metric is a raw value (bytes/GiB). In a multi-domain dashboard, this is misleading: 10 GB free on a 20 GB domain is healthy, but 10 GB free on a 1 TB domain is critical.
+Additionally, the standard `FreeStorageSpace` metric is a raw value (megabytes). In a multi-domain dashboard, this is misleading: 10 GB free on a 20 GB domain is healthy, but 10 GB free on a 1 TB domain is critical.
 
 **Solution:** An event-driven Lambda that dynamically rebuilds a CloudWatch Dashboard using Metric Math to display storage as a percentage.
 
@@ -13,308 +13,182 @@ Additionally, the standard `FreeStorageSpace` metric is a raw value (bytes/GiB).
 ## 1. Architecture: Event Flow
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  OpenSearch API Operations                                      │
-│  (CreateDomain, DeleteDomain, UpdateDomainConfig)               │
-└──────────────────┬──────────────────────────────────────────────┘
-                   │
-                   │ CloudTrail logs API call
-                   │
-                   ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  EventBridge Rule                                               │
-│  Pattern: aws.es API calls via CloudTrail                       │
-│  Events: CreateDomain, DeleteDomain, UpdateDomainConfig         │
-└──────────────────┬──────────────────────────────────────────────┘
-                   │
-                   │ Trigger
-                   │
-                   ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  Lambda Function (Python 3.12+)                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │ 1. List all OpenSearch domains (list_domain_names)        │  │
-│  │ 2. Describe each domain (describe_domain_config)          │  │
-│  │ 3. Calculate TotalStorage = VolumeSize x InstanceCount    │  │
-│  │ 4. Generate dashboard JSON with Metric Math widgets       │  │
-│  │ 5. Call PutDashboard API                                  │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└──────────────────┬──────────────────────────────────────────────┘
-                   │
-                   │ PutDashboard
-                   │
-                   ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  CloudWatch Dashboard                                           │
-│  - Storage % widgets with Metric Math                           │
-│  - CPU, JVM, search latency metrics                             │
-│  - Auto-updated whenever domains change                         │
-└─────────────────────────────────────────────────────────────────┘
+OpenSearch API (CreateDomain, DeleteDomain, UpdateDomainConfig)
+         │
+         │ CloudTrail logs API call
+         ▼
+EventBridge Rule (pattern: aws.es via CloudTrail)
+         │
+         │ Trigger
+         ▼
+Lambda Function (Python 3.12)
+  1. list_domain_names() → all domains
+  2. describe_domain_config() → storage config per domain
+  3. Calculate total_storage_mb = VolumeSize × InstanceCount × 1024
+  4. Generate dashboard JSON with Metric Math widgets
+  5. put_dashboard() → CloudWatch
+         │
+         ▼
+CloudWatch Dashboard (auto-updated)
 ```
 
-**Flow Details:**
+**Two triggers:**
+- **Lifecycle rule:** On-demand via CloudTrail events (CreateDomain, DeleteDomain, UpdateDomainConfig)
+- **Scheduled rule:** Hourly convergence safety net (accounts for CloudTrail delays)
 
-1. **Event Source:** CloudTrail must be enabled (usually is in production accounts).
-2. **EventBridge Rule:** Filters for OpenSearch domain lifecycle events.
-3. **Lambda Invocation:** Executes synchronously (simple retry on failure via EventBridge).
-4. **Full Refresh Logic:** Lambda doesn't parse the event -- it rebuilds the entire dashboard from scratch.
-5. **Dashboard Update:** Atomic replacement via `put_dashboard()`.
+**Full Refresh pattern:** Lambda doesn't parse the event — it rebuilds the entire dashboard from scratch every time. This ensures eventual consistency and eliminates state drift.
 
 ---
 
-## 2. Full Refresh vs. Incremental Update
+## 2. Storage Percentage: Metric Math
 
-### Recommendation: Full Refresh (Strongly Preferred)
-
-| Dimension | Full Refresh | Incremental |
-|-----------|--------------|-------------|
-| **Correctness** | Always reflects current state | Can drift if events missed |
-| **Simplicity** | ~50 LOC Lambda | 200+ LOC with state management |
-| **Idempotency** | Every run produces same result | Must track previous state |
-| **Error Recovery** | Self-healing (next run fixes it) | Corrupted state requires manual fix |
-| **Performance** | ~2-3s for 20 domains | ~500ms per event |
-
-**The Trade-off:**
-
-Full Refresh calls `list_domain_names()` and `describe_domain()` for every event. With 19 domains:
-
-- API calls: 1 (list) + 19 (describe) = 20 calls
-- Lambda runtime: ~2-3 seconds
-- Cost: Negligible (~$0.0001 per invocation)
-
-**When Incremental makes sense:** 500+ domains where the describe loop becomes expensive (30+ seconds). At 19 domains, Full Refresh is the pragmatic choice.
-
----
-
-## 3. Storage Percentage: Metric Math Implementation
-
-### The Challenge
-
-OpenSearch publishes `FreeStorageSpace` (bytes available) but does **not** publish `TotalStorageSpace` or `UsedStorageSpace`.
-
-### The Solution
-
-The Lambda calculates total storage from domain configuration and injects it as a constant into the Metric Math expression:
+OpenSearch publishes `FreeStorageSpace` (megabytes) but not `TotalStorageSpace`. The Lambda calculates total storage from domain config and bakes it into the Metric Math expression:
 
 ```python
-# In Lambda
-volume_size_gb = domain_config['EBSOptions']['VolumeSize']
-instance_count = domain_config['ElasticsearchClusterConfig']['InstanceCount']
-total_bytes = volume_size_gb * instance_count * 1024**3  # Convert GB to bytes
-
-# In dashboard JSON generation
-expression = f"100 - (m1 / {total_bytes} * 100)"
+total_storage_mb = volume_size_gb * instance_count * 1024
+expression = f"100 - (m1 / {total_storage_mb} * 100)"
 ```
 
-### Dashboard Widget JSON
+**Thresholds:**
+- 75% used (25% free remaining) = Warning
+- 85% used (15% free remaining) = Critical
 
-```json
-{
-  "type": "metric",
-  "x": 0,
-  "y": 10,
-  "width": 12,
-  "height": 6,
-  "properties": {
-    "title": "Storage Used % (Domain: bankpartners)",
-    "region": "eu-west-1",
-    "period": 300,
-    "stat": "Average",
-    "view": "timeSeries",
-    "metrics": [
-      [
-        {
-          "expression": "100 - (m1 / 322122547200 * 100)",
-          "label": "Storage Used %",
-          "id": "e1"
-        }
-      ],
-      [
-        "AWS/ES",
-        "FreeStorageSpace",
-        "DomainName",
-        "bankpartners",
-        "ClientId",
-        "482004427340",
-        { "id": "m1", "visible": false }
-      ]
-    ],
-    "annotations": {
-      "horizontal": [
-        { "value": 80, "label": "80% threshold", "color": "#ff7f0e" },
-        { "value": 90, "label": "90% critical", "color": "#d62728" }
-      ]
-    },
-    "yAxis": {
-      "left": { "min": 0, "max": 100 }
-    }
-  }
-}
-```
-
-The `total_bytes` value (e.g., `322122547200`) is baked into the expression at generation time. This is acceptable because `UpdateDomainConfig` events trigger a dashboard rebuild, so resized volumes are picked up automatically.
+The constant is recalculated on every `UpdateDomainConfig` event, so EBS resizes are picked up automatically.
 
 ---
 
-## 4. EventBridge Pattern
+## 3. Widgets Per Domain
 
-```json
-{
-  "source": ["aws.es"],
-  "detail-type": ["AWS API Call via CloudTrail"],
-  "detail": {
-    "eventSource": ["es.amazonaws.com"],
-    "eventName": ["CreateDomain", "DeleteDomain", "UpdateDomainConfig"]
-  }
-}
+Each domain gets 6 widgets in a 12-column grid:
+
+| Widget | Metric | Stat | Width |
+|--------|--------|------|-------|
+| Storage Used % | Metric Math on FreeStorageSpace | Average | 12 |
+| CPU Utilization | CPUUtilization | Average | 6 |
+| JVM Memory Pressure | JVMMemoryPressure | Maximum | 6 |
+| Search Latency | SearchLatency | Average | 6 |
+| Indexing Latency | IndexingLatency | Average | 6 |
+| Cluster Status | ClusterStatus.green | Minimum | 12 |
+
+---
+
+## 4. IAM Policy (Least Privilege)
+
+Defined in `infrastructure/lambda_role_policy.json`, loaded by Terraform via `file()`.
+
+- `es:ListDomainNames`, `es:DescribeDomain`, `es:DescribeDomainConfig` — read-only domain discovery
+- `cloudwatch:PutDashboard` — scoped to specific dashboard ARN
+- `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents` — scoped to function log group
+
+---
+
+## 5. Infrastructure (Terraform)
+
+All IaC lives in `infrastructure/`. Terraform >= 1.11 required (S3 native locking).
+
+| File | Purpose |
+|------|---------|
+| `providers.tf` | AWS provider, required_version, default tags (ManagedBy: AutoAlarms) |
+| `variables.tf` | All inputs: region, account_id, dashboard_name, timeouts, log_level, environment, autoalarms_version |
+| `backend.tf` | Partial S3 backend (values from environment-specific .hcl files) |
+| `iam.tf` | Lambda execution role + policy from `lambda_role_policy.json` |
+| `lambda.tf` | Lambda function, archive_file packaging, CloudWatch log group |
+| `eventbridge.tf` | Lifecycle + scheduled rules, targets, Lambda permissions |
+| `alarms.tf` | 3 alarms: errors >= 1, throttles >= 1, duration > 50s |
+| `outputs.tf` | Lambda ARN, dashboard URL, role ARN, rule ARNs |
+
+### Environments
+
+```bash
+# Staging
+terraform init -backend-config=environments/staging.backend.hcl
+terraform apply -var-file=environments/staging.tfvars
+
+# Production
+terraform init -reconfigure -backend-config=environments/production.backend.hcl
+terraform apply -var-file=environments/production.tfvars
 ```
 
-**Prerequisite:** CloudTrail must be enabled and logging management events for OpenSearch.
+State locking uses S3 native lockfile (`use_lockfile = true`). No DynamoDB needed.
 
 ---
 
-## 5. IAM Policy (Least Privilege)
+## 6. Lambda Source (`src/`)
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "DiscoverOpenSearchDomains",
-      "Effect": "Allow",
-      "Action": [
-        "es:ListDomainNames",
-        "es:DescribeDomain",
-        "es:DescribeDomainConfig"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "ManageDashboard",
-      "Effect": "Allow",
-      "Action": [
-        "cloudwatch:PutDashboard"
-      ],
-      "Resource": "arn:aws:cloudwatch:eu-west-1:482004427340:dashboard/OpenSearch-AutoDashboard"
-    },
-    {
-      "Sid": "CloudWatchLogsForLambda",
-      "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:CreateLogStream",
-        "logs:PutLogEvents"
-      ],
-      "Resource": "arn:aws:logs:eu-west-1:482004427340:log-group:/aws/lambda/opensearch-dashboard-updater:*"
-    }
-  ]
-}
+Split into 5 focused modules (no file exceeds ~100 lines):
+
+| Module | Responsibility |
+|--------|----------------|
+| `config.py` | Env vars (REGION, DASHBOARD_NAME, ACCOUNT_ID, LOG_LEVEL), grid constants, AWS clients, logger |
+| `handler.py` | Lambda entry point — orchestrates discover → config → build → put |
+| `domains.py` | `list_all_domains()`, `get_domain_configurations()` — ES API calls |
+| `widgets.py` | `create_storage_percentage_widget()`, `create_metric_widget()` — pure functions |
+| `dashboard.py` | `build_dashboard()`, `create_empty_dashboard()`, `update_dashboard()` |
+
+Log level is configurable via `LOG_LEVEL` environment variable (default: INFO).
+
+---
+
+## 7. Testing
+
+### Unit Tests (`tests/unit/`)
+
+22 tests using pytest + moto mocks. No AWS calls. Runs in < 1 second.
+
+| File | Coverage |
+|------|----------|
+| `test_config.py` | Env var defaults, overrides, grid constants |
+| `test_domains.py` | Domain listing, config extraction, invalid domain skip, API error handling |
+| `test_widgets.py` | Widget structure, metric math expression, 75%/85% thresholds, y-axis |
+| `test_dashboard.py` | Widget count per domain, empty dashboard, put_dashboard call |
+| `test_handler.py` | Happy path, no-domains path, error returns 500 |
+
+### Integration Tests (`tests/integration/`)
+
+5 tests using LocalStack Community for CloudWatch + moto mock for ES (Community edition lacks `describe_domain_config`).
+
+| Test | Validates |
+|------|-----------|
+| `test_handler_creates_dashboard` | Handler returns 200, correct domain count |
+| `test_dashboard_readable_from_cloudwatch` | Dashboard persisted and readable via get_dashboard |
+| `test_dashboard_contains_storage_widget` | Storage Used % widget present in persisted dashboard |
+| `test_dashboard_has_six_widgets` | Exactly 6 widgets for one domain |
+| `test_storage_math_uses_correct_total` | Metric math expression contains correct MB value |
+
+**Run locally:**
+```bash
+# Unit tests (no dependencies)
+.venv/bin/python -m pytest AWS/Opensearch/MetricDashboards/tests/unit/ -v
+
+# Integration tests (requires LocalStack)
+cd AWS/Opensearch/MetricDashboards && docker compose up -d
+.venv/bin/python -m pytest tests/integration/ -v
+docker compose down
 ```
 
-**Why these permissions:**
-
-- `es:ListDomainNames` -- Discover all domains (no resource-level support, requires `*`)
-- `es:DescribeDomain` -- Get endpoint and status
-- `es:DescribeDomainConfig` -- Required for `VolumeSize` and `InstanceCount` (storage calculation)
-- `cloudwatch:PutDashboard` -- Update specific dashboard (scoped to resource ARN)
-- `logs:*` -- Standard Lambda logging (scoped to function log group)
-
-**Not included (not needed):**
-
-- `cloudwatch:GetDashboard` -- Full Refresh doesn't read existing dashboard
-- `es:UpdateDomain*` -- Read-only operation
-- `sts:AssumeRole` -- Unless cross-account
-
 ---
 
-## 6. CloudWatch Metrics Insights vs. Custom Lambda
+## 8. CI/CD Pipeline (GitHub Actions)
 
-| Feature | Metrics Insights | Custom Lambda + Metric Math |
-|---------|------------------|------------------------------|
-| **Dynamic domain discovery** | Yes (SQL `FROM SCHEMA()`) | Yes (API-driven) |
-| **Storage % calculation** | **No** | **Yes** |
-| **Widget flexibility** | Limited to line/bar charts | Full dashboard customization |
-| **Maintenance** | Zero-code after setup | Requires Lambda deployment |
-| **Real-time updates** | Query-time | Event-driven |
-| **Cost** | $0.01 per 1000 metrics scanned | $0.20 per 1M Lambda requests |
+### `ci.yml` — on PR + push to main (when src/tests change)
+- **lint** — ruff check + format
+- **unit-tests** — pytest against tests/unit/
+- **integration-tests** — pytest against tests/integration/ with LocalStack service container
 
-### Why Metrics Insights Cannot Replace This
+### `terraform-validate.yml` — on PR (when .tf files change)
+- `terraform fmt -check`
+- `terraform init -backend=false`
+- `terraform validate`
 
-```sql
-SELECT AVG(FreeStorageSpace)
-FROM SCHEMA("AWS/ES", DomainName)
-WHERE DomainName LIKE '%'
-```
+### `deploy.yml` — on PR + push to main (when infra/src change)
+- **plan** — on PR, posts plan output as PR comment
+- **deploy-staging** — on merge to main, auto-applies with staging backend + tfvars
+- **deploy-production** — after staging succeeds, requires manual approval via GitHub environment protection rules
 
-This gives `FreeStorageSpace` in bytes, but cannot calculate the percentage because:
-
-1. `TotalStorage` is not a published CloudWatch metric.
-2. Metrics Insights cannot call the `DescribeDomainConfig` API.
-3. You would need to hardcode domain names and storage sizes in the query (defeats the purpose).
-
-**Verdict:** The custom Lambda approach is required for storage percentage calculations. Metrics Insights would only work if OpenSearch published a native `StorageUsedPercent` metric.
-
----
-
-## 7. Key Gotchas
-
-### CloudTrail Delay
-
-CloudTrail events can have 5-15 minute delays. The dashboard won't update instantly after domain creation. **Mitigation:** Add a scheduled EventBridge rule (runs hourly) to ensure convergence.
-
-### API Throttling
-
-`describe_domain_config()` has a rate limit (~10 TPS burst). With 50+ domains, Lambda might get throttled. **Mitigation:** boto3 retries handle this automatically. Not a concern at 19 domains.
-
-### Dashboard Size Limit
-
-CloudWatch dashboards are limited to ~100KB JSON. **Mitigation:** At 19 domains this is well within limits. At 100+ domains, create multiple dashboards or use widget grouping.
-
-### Baked Metric Math Constants
-
-The `total_bytes` value is baked into the dashboard JSON. If you resize a domain's EBS volumes, the percentage will be wrong until the next Lambda run. **Mitigation:** `UpdateDomainConfig` is included in the EventBridge pattern, so a resize triggers recalculation.
-
-### Multi-AZ Domain Complexity
-
-For Multi-AZ deployments, `InstanceCount` includes replicas. Storage calculation is correct (total across all instances). No mitigation needed.
-
----
-
-## 8. Implementation Plan
-
-### Phase I: Skeleton
-
-**Goal:** Prove the end-to-end flow with a single widget for one domain.
-
-1. Create `lambda/dashboard_updater.py` with handler that targets a single domain
-2. Hardcode dashboard name: `OpenSearch-AutoDashboard-Dev`
-3. Deploy Lambda manually with IAM role from Section 5
-4. Validate storage percentage in CloudWatch console
-
-**Success Criteria:** One widget, one domain, correct storage percentage, dashboard visible in console.
-
-### Phase II: Production Hardening
-
-**Goal:** Full Refresh for all domains with EventBridge integration.
-
-1. Extend Lambda to loop through all domains from `list_domain_names()`
-2. Build widgets for each domain (storage %, CPU, JVM, search latency)
-3. Add layout logic (12-column grid, auto-position calculation)
-4. Deploy EventBridge rule
-5. Test end-to-end with a domain config change
-6. Handle errors: skip domains that fail `describe_domain_config()` (log warning, continue)
-
-**Success Criteria:** Dashboard auto-updates when any domain changes, all domains visible, error handling tested.
-
-### Phase III: Observability
-
-**Goal:** Monitor the monitor.
-
-1. CloudWatch Alarm: Lambda errors > 0 in 5 minutes
-2. CloudWatch Alarm: Lambda duration > 10 seconds
-3. Add scheduled hourly EventBridge rule (convergence safety net)
-4. Log widget count vs. domain count discrepancies
-5. Cross-region support (if needed)
+**GitHub setup required:**
+- Create `staging` and `production` environments
+- Add `AWS_ROLE_ARN` variable to each (OIDC auth)
+- Add required reviewers on `production` environment
 
 ---
 
@@ -322,40 +196,73 @@ For Multi-AZ deployments, `InstanceCount` includes replicas. Storage calculation
 
 ```
 AutoAlarms/
-├── README.md
+├── .github/workflows/
+│   ├── ci.yml                           # Lint + unit + integration tests
+│   ├── terraform-validate.yml           # fmt + validate
+│   └── deploy.yml                       # Plan, staging deploy, gated production
+├── .gitignore
 ├── CLAUDE.md                            # Project preferences
+├── TODO.md                              # Task tracking
 ├── es-dashboard.json                    # Existing manual dashboard (reference)
 ├── docs/
 │   └── ARCHITECTURE.md                  # This document
 └── AWS/Opensearch/MetricDashboards/
-    ├── infrastructure/                  # All IaC (Terraform + policy files)
+    ├── docker-compose.yml               # LocalStack for integration tests
+    ├── infrastructure/                  # All IaC (Terraform)
     │   ├── providers.tf
     │   ├── variables.tf
+    │   ├── backend.tf
     │   ├── iam.tf
     │   ├── lambda.tf
     │   ├── eventbridge.tf
     │   ├── alarms.tf
     │   ├── outputs.tf
-    │   ├── lambda_role_policy.json      # IAM policy (loaded by iam.tf)
-    │   └── eventbridge_rule.json        # EventBridge pattern (reference)
-    ├── src/                             # Lambda source (small modules)
-    │   ├── config.py                    # Env vars, constants, AWS clients
-    │   ├── handler.py                   # Lambda entry point
-    │   ├── domains.py                   # Domain discovery + config
-    │   ├── widgets.py                   # Widget builders
-    │   ├── dashboard.py                 # Dashboard assembly + put
+    │   ├── lambda_role_policy.json
+    │   ├── eventbridge_rule.json
+    │   └── environments/
+    │       ├── staging.backend.hcl
+    │       ├── staging.tfvars
+    │       ├── production.backend.hcl
+    │       └── production.tfvars
+    ├── src/
+    │   ├── config.py
+    │   ├── handler.py
+    │   ├── domains.py
+    │   ├── widgets.py
+    │   ├── dashboard.py
     │   └── requirements.txt
     └── tests/
-        ├── unit/                        # Fast, no AWS calls (pytest + moto)
-        ├── integration/                 # LocalStack-backed
-        └── test_event.json              # Sample EventBridge event
+        ├── requirements-dev.txt
+        ├── test_event.json
+        ├── unit/
+        │   ├── conftest.py
+        │   ├── test_config.py
+        │   ├── test_domains.py
+        │   ├── test_widgets.py
+        │   ├── test_dashboard.py
+        │   └── test_handler.py
+        └── integration/
+            ├── conftest.py
+            └── test_end_to_end.py
 ```
 
 ---
 
-## 10. What Not to Build
+## 10. Key Gotchas
 
-- **Incremental update logic** -- not needed at 19 domains
-- **Cross-region support** -- until required
-- **DynamoDB caching** -- premature optimization
-- **Shell deploy scripts** -- Terraform handles deployment
+- **CloudTrail delay:** Events can take 5-15 minutes. Hourly scheduled rule mitigates.
+- **API throttling:** `describe_domain_config` has ~10 TPS burst. Not a concern at < 50 domains.
+- **Dashboard size limit:** ~100KB JSON. Fine at 19 domains, reconsider at 100+.
+- **Baked constants:** Storage total is baked into metric math. UpdateDomainConfig triggers recalculation.
+- **Multi-AZ:** InstanceCount includes replicas. Storage calculation is correct.
+- **FreeStorageSpace units:** Megabytes in CloudWatch (not bytes). Code handles this correctly.
+
+---
+
+## 11. What Not to Build
+
+- **Incremental update logic** — not needed at 19 domains
+- **Cross-region support** — until required
+- **DynamoDB caching** — premature optimization
+- **DynamoDB for state locking** — S3 native locking (Terraform >= 1.11)
+- **Shell deploy scripts** — Terraform + GitHub Actions handles deployment

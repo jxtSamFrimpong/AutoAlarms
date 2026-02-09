@@ -36,4 +36,3 @@ def test_grid_constants():
     import config
     assert config.GRID_WIDTH == 12
     assert config.WIDGET_HEIGHT == 6
-    assert config.WIDGETS_PER_ROW == 2

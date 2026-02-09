@@ -50,7 +50,7 @@ def test_get_domain_configurations_skips_invalid():
     mock_client.describe_domain_config.return_value = {
         'DomainConfig': {
             'EBSOptions': {'Options': {'VolumeSize': 0}},
-            'ElasticsearchClusterConfig': {'Options': {'InstanceCount': 0}}
+            'ClusterConfig': {'Options': {'InstanceCount': 0}}
         }
     }
 

@@ -1,35 +1,71 @@
-from widgets import create_storage_percentage_widget, create_metric_widget
+from widgets import create_total_free_storage_widget, create_min_free_storage_widget, create_metric_widget
 
 
-def test_storage_widget_structure():
-    widget = create_storage_percentage_widget('my-domain', 307200, 0, 0)
+def test_total_free_storage_widget_structure(sample_domain_configs):
+    widget = create_total_free_storage_widget(sample_domain_configs, 0, 0)
 
     assert widget['type'] == 'metric'
     assert widget['x'] == 0
     assert widget['y'] == 0
     assert widget['width'] == 12
     assert widget['height'] == 6
+    assert widget['properties']['title'] == 'Total Free Storage %'
 
 
-def test_storage_widget_metric_math():
-    widget = create_storage_percentage_widget('my-domain', 307200, 0, 0)
+def test_total_free_storage_uses_sum_stat(sample_domain_config):
+    widget = create_total_free_storage_widget([sample_domain_config], 0, 0)
+
+    # Find the raw metric (not expression)
+    raw_metrics = [m for m in widget['properties']['metrics'] if isinstance(m, list) and len(m) > 1]
+    assert raw_metrics[0][6]['stat'] == 'Sum'
+
+
+def test_total_free_storage_expression(sample_domain_config):
+    widget = create_total_free_storage_widget([sample_domain_config], 0, 0)
     expression = widget['properties']['metrics'][0][0]['expression']
 
+    # Uses total_storage_mb = 100 * 3 * 1024 = 307200
     assert '307200' in expression
-    assert expression == '100 - (m1 / 307200 * 100)'
+    assert expression == '(m0 / 307200) * 100'
 
 
-def test_storage_widget_thresholds():
-    widget = create_storage_percentage_widget('my-domain', 307200, 0, 0)
+def test_min_free_storage_widget_structure(sample_domain_configs):
+    widget = create_min_free_storage_widget(sample_domain_configs, 0, 0)
+
+    assert widget['properties']['title'] == 'Minimum Free Storage % (per node)'
+
+
+def test_min_free_storage_uses_minimum_stat(sample_domain_config):
+    widget = create_min_free_storage_widget([sample_domain_config], 0, 0)
+
+    raw_metrics = [m for m in widget['properties']['metrics'] if isinstance(m, list) and len(m) > 1]
+    assert raw_metrics[0][6]['stat'] == 'Minimum'
+
+
+def test_min_free_storage_uses_per_node_capacity(sample_domain_config):
+    widget = create_min_free_storage_widget([sample_domain_config], 0, 0)
+    expression = widget['properties']['metrics'][0][0]['expression']
+
+    # Uses per-node storage: 100GB * 1024 = 102400 MB (not total)
+    assert '102400' in expression
+    assert expression == '(m0 / 102400) * 100'
+
+
+def test_storage_widget_thresholds(sample_domain_config):
+    widget = create_total_free_storage_widget([sample_domain_config], 0, 0)
     annotations = widget['properties']['annotations']['horizontal']
 
     values = {a['value'] for a in annotations}
-    assert 75 in values  # 25% free = warning
-    assert 85 in values  # 15% free = critical
+    assert 25 in values  # Warning at 25% free
+    assert 15 in values  # Critical at 15% free
+
+    # Verify fill direction is "below" (alert when dropping below threshold)
+    for annotation in annotations:
+        assert annotation['fill'] == 'below'
 
 
-def test_storage_widget_y_axis():
-    widget = create_storage_percentage_widget('my-domain', 307200, 0, 0)
+def test_storage_widget_y_axis(sample_domain_config):
+    widget = create_total_free_storage_widget([sample_domain_config], 0, 0)
     y_axis = widget['properties']['yAxis']['left']
 
     assert y_axis['min'] == 0
@@ -37,22 +73,26 @@ def test_storage_widget_y_axis():
 
 
 def test_metric_widget_basic():
-    widget = create_metric_widget('CPU', 'CPUUtilization', 'my-domain', 0, 0, 6)
+    metric_config = {"name": "CPUUtilization", "title": "CPU Utilization", "stat": "Maximum"}
+    domain_names = ["domain-1", "domain-2"]
+    widget = create_metric_widget(metric_config, domain_names, 0, 0)
 
     assert widget['type'] == 'metric'
-    assert widget['width'] == 6
-    assert widget['properties']['stat'] == 'Average'
-    assert 'yAxis' not in widget['properties']
+    assert widget['properties']['title'] == 'CPU Utilization'
+    assert widget['properties']['stat'] == 'Maximum'
+    assert len(widget['properties']['metrics']) == 2
 
 
 def test_metric_widget_with_y_axis():
-    widget = create_metric_widget('CPU', 'CPUUtilization', 'my-domain', 0, 0, 6, y_axis_max=100)
+    metric_config = {"name": "CPUUtilization", "title": "CPU", "stat": "Max", "y_max": 100}
+    widget = create_metric_widget(metric_config, ["domain-1"], 0, 0)
 
     assert widget['properties']['yAxis']['left']['max'] == 100
     assert widget['properties']['yAxis']['left']['min'] == 0
 
 
-def test_metric_widget_custom_stat():
-    widget = create_metric_widget('JVM', 'JVMMemoryPressure', 'my-domain', 6, 0, 6, stat='Maximum')
+def test_metric_widget_no_y_axis():
+    metric_config = {"name": "SearchRate", "title": "Search Rate", "stat": "Average"}
+    widget = create_metric_widget(metric_config, ["domain-1"], 0, 0)
 
-    assert widget['properties']['stat'] == 'Maximum'
+    assert 'yAxis' not in widget['properties']
