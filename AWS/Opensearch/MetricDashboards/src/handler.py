@@ -23,6 +23,7 @@ def lambda_handler(event, context):
                 logger.warning("No valid domain configs. Creating empty dashboard.")
                 dashboard_body = create_empty_dashboard()
             else:
+                logger.info("Building dashboard with percentage widgets")
                 dashboard_body = build_dashboard(domain_configs)
 
         update_dashboard(dashboard_body)

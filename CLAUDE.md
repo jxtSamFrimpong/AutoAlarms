@@ -33,8 +33,8 @@ For task tracking, see [TODO.md](TODO.md).
 - Test and source directories mirror each other.
 
 ### Testing Details
-- **Unit tests:** pytest + moto. No AWS calls. 22 tests.
-- **Integration tests:** Hybrid approach — moto mocks for ES (LocalStack Community lacks `describe_domain_config`), real LocalStack for CloudWatch (put/get dashboard). 5 tests.
+- **Unit tests:** pytest + moto. No AWS calls. 28 tests.
+- **Integration tests:** Hybrid approach — moto mocks for OpenSearch (LocalStack Community lacks `describe_domain_config`), real LocalStack for CloudWatch (put/get dashboard). 6 tests.
 - Run unit tests: `.venv/bin/python -m pytest AWS/Opensearch/MetricDashboards/tests/unit/ -v`
 - Run integration tests: `cd AWS/Opensearch/MetricDashboards && docker compose up -d` then `.venv/bin/python -m pytest tests/integration/ -v`
 
@@ -45,9 +45,11 @@ For task tracking, see [TODO.md](TODO.md).
 
 ### Key Technical Decisions
 - **Full Refresh pattern** — Lambda rebuilds entire dashboard on every invocation (not incremental).
+- **Metric-centric layout** — One widget per metric showing all domains (not per-domain widgets).
 - **FreeStorageSpace is in megabytes** in CloudWatch (not bytes). `total_storage_mb = volume_size_gb * instance_count * 1024`.
-- **Storage thresholds:** 75% used = warning (25% free remaining), 85% used = critical (15% free remaining).
-- **6 widgets per domain:** Storage %, CPU, JVM, Search Latency, Indexing Latency, Cluster Status.
+- **Storage thresholds (Free %):** 25% free = warning, 15% free = critical (fill below).
+- **34 widgets total:** 2 storage (Total Free %, Min Free %) + 32 metrics.
+- **OpenSearch client** — Uses `boto3.client('opensearch')` not legacy `es` client.
 - **LOG_LEVEL** configurable via environment variable (default INFO).
 - Lambda handler entry point: `handler.lambda_handler`.
 
@@ -59,7 +61,7 @@ AWS/Opensearch/MetricDashboards/
   docker-compose.yml      # LocalStack for integration tests
   infrastructure/         # All IaC (Terraform .tf + .json.tpl templates)
     environments/         # Per-environment backend.hcl and .tfvars
-  src/                    # Lambda source (config, handler, domains, widgets, dashboard)
+  src/                    # Lambda source (config, handler, domains, metrics, widgets, dashboard)
   tests/
     unit/                 # pytest + moto (no AWS calls)
     integration/          # LocalStack Community (CloudWatch) + moto (ES)

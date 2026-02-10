@@ -40,39 +40,72 @@ CloudWatch Dashboard (auto-updated)
 
 ---
 
-## 2. Storage Percentage: Metric Math
+## 2. Dashboard Layout: Metric-Centric
 
-OpenSearch publishes `FreeStorageSpace` (megabytes) but not `TotalStorageSpace`. The Lambda calculates total storage from domain config and bakes it into the Metric Math expression:
+Widgets are organized **by metric** (not by domain). Each widget shows all domains on one chart.
 
-```python
-total_storage_mb = volume_size_gb * instance_count * 1024
-expression = f"100 - (m1 / {total_storage_mb} * 100)"
+```
+┌─────────────────────────────────────┐
+│ Total Free Storage % (all domains)  │  ← Full width, 1min period
+├─────────────────────────────────────┤
+│ Min Free Storage % (per node)       │  ← Full width
+├──────────────────┬──────────────────┤
+│ CPU Utilization  │ JVM Memory       │  ← 2 per row
+├──────────────────┼──────────────────┤
+│ Search Rate      │ Indexing Rate    │
+└──────────────────┴──────────────────┘
 ```
 
-**Thresholds:**
-- 75% used (25% free remaining) = Warning
-- 85% used (15% free remaining) = Critical
+**Storage Metric Math:**
+```python
+total_storage_mb = volume_size_gb * instance_count * 1024
+free_pct = f"(FreeStorageSpace[Sum] / {total_storage_mb}) * 100"
+```
 
-The constant is recalculated on every `UpdateDomainConfig` event, so EBS resizes are picked up automatically.
-
----
-
-## 3. Widgets Per Domain
-
-Each domain gets 6 widgets in a 12-column grid:
-
-| Widget | Metric | Stat | Width |
-|--------|--------|------|-------|
-| Storage Used % | Metric Math on FreeStorageSpace | Average | 12 |
-| CPU Utilization | CPUUtilization | Average | 6 |
-| JVM Memory Pressure | JVMMemoryPressure | Maximum | 6 |
-| Search Latency | SearchLatency | Average | 6 |
-| Indexing Latency | IndexingLatency | Average | 6 |
-| Cluster Status | ClusterStatus.green | Minimum | 12 |
+**Thresholds (fill below):**
+- 25% free = Warning
+- 15% free = Critical
 
 ---
 
-## 4. IAM Policy (Least Privilege)
+## 3. Widget Inventory
+
+**34 widgets total** (2 storage + 32 metrics), each showing all domains:
+
+| Category | Widgets |
+|----------|---------|
+| Storage | Total Free %, Min Free % (per node) |
+| Cluster | Status (green/yellow/red), Nodes |
+| CPU/Memory | CPU, JVM, MasterCPU, MasterJVM |
+| HTTP | 2xx, 4xx, 5xx |
+| Performance | SearchRate, IndexingRate, SearchLatency, IndexingLatency |
+| Thread Pools | WriteQueue, SearchQueue, WriteRejected, SearchRejected |
+| Documents | ElasticsearchRequests, SearchableDocuments, DeletedDocuments |
+| IOPS | ReadIOPS, WriteIOPS |
+| Throughput | ReadThroughput, WriteThroughput |
+| Throttling | ThroughputThrottle, IopsThrottle |
+| MicroBurst | Read/Write IOPS MicroBursting, Read/Write Throughput MicroBursting |
+
+---
+
+## 4. Planned Improvements
+
+New percentage-based composite widgets to be added alongside existing raw metrics:
+
+| Widget | Formula | Source |
+|--------|---------|--------|
+| TotalIOPSUsed | `(ReadIOPS + WriteIOPS) / allocated_iops × 100` | EBS config |
+| TotalThroughputUsed | `(ReadThroughput + WriteThroughput) / allocated_throughput × 100` | EBS config |
+| TotalMicroBurstIOPS | `(Read + Write IOPSMicroBursting) / allocated_iops × 100` | EBS config |
+| TotalMicroBurstThroughput | `(Read + Write ThroughputMicroBursting) / allocated_throughput × 100` | EBS config |
+| ThreadSearchUsed | `ThreadpoolSearchQueue / ThreadpoolSearchThreads × 100` | CloudWatch |
+| ThreadWriteUsed | `ThreadpoolWriteQueue / ThreadpoolWriteThreads × 100` | CloudWatch |
+
+**Architecture:** Extend `domains.py` to extract `iops` and `throughput_mbps` from EBS options in domain config. New widget functions in `widgets.py` follow the same pattern as storage widgets.
+
+---
+
+## 5. IAM Policy (Least Privilege)
 
 Defined in `infrastructure/lambda_role_policy.json`, loaded by Terraform via `file()`.
 
@@ -82,7 +115,7 @@ Defined in `infrastructure/lambda_role_policy.json`, loaded by Terraform via `fi
 
 ---
 
-## 5. Infrastructure (Terraform)
+## 6. Infrastructure (Terraform)
 
 All IaC lives in `infrastructure/`. Terraform >= 1.11 required (S3 native locking).
 
@@ -113,34 +146,35 @@ State locking uses S3 native lockfile (`use_lockfile = true`). No DynamoDB neede
 
 ---
 
-## 6. Lambda Source (`src/`)
+## 7. Lambda Source (`src/`)
 
-Split into 5 focused modules (no file exceeds ~100 lines):
+Split into 6 focused modules (no file exceeds ~100 lines):
 
 | Module | Responsibility |
 |--------|----------------|
-| `config.py` | Env vars (REGION, DASHBOARD_NAME, ACCOUNT_ID, LOG_LEVEL), grid constants, AWS clients, logger |
+| `config.py` | Env vars, grid constants, AWS clients (opensearch, cloudwatch), logger |
 | `handler.py` | Lambda entry point — orchestrates discover → config → build → put |
-| `domains.py` | `list_all_domains()`, `get_domain_configurations()` — ES API calls |
-| `widgets.py` | `create_storage_percentage_widget()`, `create_metric_widget()` — pure functions |
+| `domains.py` | `list_all_domains()`, `get_domain_configurations()` — OpenSearch API |
+| `metrics.py` | METRICS list — all 32 metric definitions with name, title, stat, y_max |
+| `widgets.py` | `create_total_free_storage_widget()`, `create_min_free_storage_widget()`, `create_metric_widget()` |
 | `dashboard.py` | `build_dashboard()`, `create_empty_dashboard()`, `update_dashboard()` |
 
 Log level is configurable via `LOG_LEVEL` environment variable (default: INFO).
 
 ---
 
-## 7. Testing
+## 8. Testing
 
 ### Unit Tests (`tests/unit/`)
 
-22 tests using pytest + moto mocks. No AWS calls. Runs in < 1 second.
+28 tests using pytest + moto mocks. No AWS calls. Runs in < 1 second.
 
 | File | Coverage |
 |------|----------|
 | `test_config.py` | Env var defaults, overrides, grid constants |
 | `test_domains.py` | Domain listing, config extraction, invalid domain skip, API error handling |
-| `test_widgets.py` | Widget structure, metric math expression, 75%/85% thresholds, y-axis |
-| `test_dashboard.py` | Widget count per domain, empty dashboard, put_dashboard call |
+| `test_widgets.py` | Storage widget structure, Sum/Min stats, metric math, 25%/15% thresholds |
+| `test_dashboard.py` | Widget count, storage widgets first, 2-column layout, put_dashboard |
 | `test_handler.py` | Happy path, no-domains path, error returns 500 |
 
 ### Integration Tests (`tests/integration/`)
@@ -168,7 +202,7 @@ docker compose down
 
 ---
 
-## 8. CI/CD Pipeline (GitHub Actions)
+## 9. CI/CD Pipeline (GitHub Actions)
 
 ### `ci.yml` — on PR + push to main (when src/tests change)
 - **lint** — ruff check + format
@@ -192,7 +226,7 @@ docker compose down
 
 ---
 
-## 9. File Structure
+## 10. File Structure
 
 ```
 AutoAlarms/
@@ -248,7 +282,7 @@ AutoAlarms/
 
 ---
 
-## 10. Key Gotchas
+## 11. Key Gotchas
 
 - **CloudTrail delay:** Events can take 5-15 minutes. Hourly scheduled rule mitigates.
 - **API throttling:** `describe_domain_config` has ~10 TPS burst. Not a concern at < 50 domains.
@@ -259,7 +293,7 @@ AutoAlarms/
 
 ---
 
-## 11. What Not to Build
+## 12. What Not to Build
 
 - **Incremental update logic** — not needed at 19 domains
 - **Cross-region support** — until required
