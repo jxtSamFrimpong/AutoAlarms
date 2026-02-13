@@ -7,7 +7,7 @@ DASHBOARD_NAME = os.environ.get('DASHBOARD_NAME', 'OpenSearch-AutoDashboard')
 ACCOUNT_ID = os.environ.get('ACCOUNT_ID', '482004427340')
 LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
 
-GRID_WIDTH = 12
+GRID_WIDTH = 24  # CloudWatch dashboard grid system uses 24 units
 WIDGET_HEIGHT = 6
 
 es_client = boto3.client('opensearch', region_name=REGION)

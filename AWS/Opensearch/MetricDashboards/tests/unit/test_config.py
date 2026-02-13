@@ -34,5 +34,5 @@ def test_custom_env_vars(monkeypatch):
 
 def test_grid_constants():
     import config
-    assert config.GRID_WIDTH == 12
+    assert config.GRID_WIDTH == 24  # CloudWatch uses 24-unit grid
     assert config.WIDGET_HEIGHT == 6

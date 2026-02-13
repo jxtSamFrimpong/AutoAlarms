@@ -1,4 +1,5 @@
 from widgets import create_total_free_storage_widget, create_min_free_storage_widget, create_metric_widget
+from config import GRID_WIDTH, WIDGET_HEIGHT
 
 
 def test_total_free_storage_widget_structure(sample_domain_configs):
@@ -7,8 +8,8 @@ def test_total_free_storage_widget_structure(sample_domain_configs):
     assert widget['type'] == 'metric'
     assert widget['x'] == 0
     assert widget['y'] == 0
-    assert widget['width'] == 12
-    assert widget['height'] == 6
+    assert widget['width'] == GRID_WIDTH  # Full width by default (24 units)
+    assert widget['height'] == WIDGET_HEIGHT
     assert widget['properties']['title'] == 'Total Free Storage %'
 
 

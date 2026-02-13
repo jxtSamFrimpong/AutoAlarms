@@ -15,50 +15,72 @@ from widgets import (
     create_microburst_throughput_percentage_widget
 )
 
-WIDGETS_PER_ROW = 2
+WIDGETS_PER_ROW = 4
 WIDGET_WIDTH = GRID_WIDTH // WIDGETS_PER_ROW
+
+
+def _add_widget_to_grid(widgets, widget, widget_index, y_position):
+    """Add widget to grid layout, return updated y_position."""
+    col = widget_index % WIDGETS_PER_ROW
+    x_position = col * WIDGET_WIDTH
+    widget["x"] = x_position
+    widget["y"] = y_position
+    widget["width"] = WIDGET_WIDTH
+    widgets.append(widget)
+
+    # Move to next row after last column
+    if col == WIDGETS_PER_ROW - 1:
+        return y_position + WIDGET_HEIGHT
+    return y_position
 
 
 def build_dashboard(domain_configs):
     """
-    Build production dashboard with percentage-based widgets.
+    Build dashboard with all metrics in 4-column grid layout.
 
-    Includes:
-    1. Total Free Storage % (1-minute period)
-    2. Min Free Storage % (1-minute period)
-    3. Thread Search Queue Usage %
-    4. Thread Write Queue Usage %
-    5. Total IOPS Used %
-    6. Total Throughput Used %
-    7. Total MicroBurst IOPS %
-    8. Total MicroBurst Throughput %
+    Layout (Option B):
+    1. Original metrics first:
+       - Total Free Storage %, Min Free Storage % (1-min period)
+       - All 32 METRICS from metrics.py
+    2. New percentage widgets at bottom:
+       - Thread Search/Write Queue Usage %
+       - Total IOPS/Throughput Used %
+       - MicroBurst IOPS/Throughput %
     """
     widgets = []
+    domain_names = [cfg["domain_name"] for cfg in domain_configs]
     y_position = 0
+    widget_index = 0
 
-    # Storage widgets with 1-minute period
-    total_free_widget = create_total_free_storage_widget(domain_configs, 0, y_position)
+    # === SECTION 1: Original Storage Widgets (4-column grid) ===
+    total_free_widget = create_total_free_storage_widget(domain_configs, 0, 0)
     total_free_widget['properties']['period'] = 60
-    widgets.append(total_free_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, total_free_widget, widget_index, y_position)
+    widget_index += 1
 
-    min_free_widget = create_min_free_storage_widget(domain_configs, 0, y_position)
+    min_free_widget = create_min_free_storage_widget(domain_configs, 0, 0)
     min_free_widget['properties']['period'] = 60
-    widgets.append(min_free_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, min_free_widget, widget_index, y_position)
+    widget_index += 1
 
-    # Thread Queue Usage % widgets
+    # === SECTION 2: Original 32 METRICS (4-column grid) ===
+    for metric_config in METRICS:
+        widget = create_metric_widget(metric_config, domain_names, 0, 0)
+        y_position = _add_widget_to_grid(widgets, widget, widget_index, y_position)
+        widget_index += 1
+
+    # === SECTION 3: New Percentage Widgets (4-column grid) ===
+    # Thread Queue Usage % widgets (1-min period)
     search_queue_widget = create_percentage_widget(
         title="Thread Search Queue Usage %",
         numerator_metric="ThreadpoolSearchQueue",
         denominator_metric="ThreadpoolSearchThreads",
         domain_configs=domain_configs,
         period=60,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(search_queue_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, search_queue_widget, widget_index, y_position)
+    widget_index += 1
 
     write_queue_widget = create_percentage_widget(
         title="Thread Write Queue Usage %",
@@ -66,51 +88,44 @@ def build_dashboard(domain_configs):
         denominator_metric="ThreadpoolWriteThreads",
         domain_configs=domain_configs,
         period=60,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(write_queue_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, write_queue_widget, widget_index, y_position)
+    widget_index += 1
 
-    # IOPS Usage % widget (5-min period)
+    # IOPS/Throughput Usage % widgets (5-min period)
     iops_widget = create_iops_usage_percentage_widget(
         domain_configs=domain_configs,
         period=300,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(iops_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, iops_widget, widget_index, y_position)
+    widget_index += 1
 
-    # Throughput Usage % widget (5-min period)
     throughput_widget = create_throughput_usage_percentage_widget(
         domain_configs=domain_configs,
         period=300,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(throughput_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, throughput_widget, widget_index, y_position)
+    widget_index += 1
 
-    # MicroBurst IOPS % widget (5-min period, can exceed 100%)
+    # MicroBurst % widgets (5-min period, can exceed 100%)
     microburst_iops_widget = create_microburst_iops_percentage_widget(
         domain_configs=domain_configs,
         period=300,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(microburst_iops_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, microburst_iops_widget, widget_index, y_position)
+    widget_index += 1
 
-    # MicroBurst Throughput % widget (5-min period, can exceed 100%)
     microburst_throughput_widget = create_microburst_throughput_percentage_widget(
         domain_configs=domain_configs,
         period=300,
-        x=0,
-        y=y_position
+        x=0, y=0
     )
-    widgets.append(microburst_throughput_widget)
-    y_position += WIDGET_HEIGHT
+    y_position = _add_widget_to_grid(widgets, microburst_throughput_widget, widget_index, y_position)
+    widget_index += 1
 
     return json.dumps({"widgets": widgets})
 
@@ -123,7 +138,7 @@ def create_empty_dashboard():
                 "type": "text",
                 "x": 0,
                 "y": 0,
-                "width": 12,
+                "width": GRID_WIDTH,
                 "height": 3,
                 "properties": {
                     "markdown": "# No OpenSearch Domains Found\n\n"
