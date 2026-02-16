@@ -13,7 +13,9 @@ def sample_domain_config():
         'volume_size_gb': 100,
         'instance_count': 3,
         'total_storage_mb': 100 * 3 * 1024,  # 307200
-        'instance_type': 'r6g.large.search'
+        'instance_type': 'r6g.large.search',
+        'allocated_iops': 3000,  # GP3 baseline
+        'allocated_throughput_mb': 125  # GP3 baseline
     }
 
 
@@ -26,7 +28,9 @@ def sample_domain_configs(sample_domain_config):
             'volume_size_gb': 50,
             'instance_count': 2,
             'total_storage_mb': 50 * 2 * 1024,  # 102400
-            'instance_type': 'm6g.large.search'
+            'instance_type': 'm6g.large.search',
+            'allocated_iops': 150,  # GP2: 50GB * 3 IOPS/GiB
+            'allocated_throughput_mb': 128  # GP2 baseline
         }
     ]
 
