@@ -1,0 +1,11 @@
+region             = "eu-west-1"
+account_id         = "734148814746"
+environment        = "staging"
+autoalarms_version = "0.0.1"
+dashboard_name     = "RDS-AutoDashboard-Staging"
+lambda_timeout     = 60
+lambda_memory      = 256
+log_retention_days = 7
+log_level          = "INFO"
+metric_period      = 300
+schedule_cron      = "cron(0 * * * ? *)"
