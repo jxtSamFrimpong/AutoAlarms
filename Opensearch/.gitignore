@@ -1,0 +1,5 @@
+*.zip
+!Lambda/create_alarms_lambda/lambda_policy.json
+!Lambda/delete_alarms_lambda/lambda_policy.json
+!Lambda/refresh_alarms_lambda/lambda_policy.json
+!Lambda/policy.json

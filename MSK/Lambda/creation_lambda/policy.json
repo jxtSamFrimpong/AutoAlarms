@@ -1,0 +1,40 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ReadMskClusterInfo",
+            "Effect": "Allow",
+            "Action": [
+                "kafka:ListClusters",
+                "kafka:ListNodes"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "CreateCloudWatchAlarms",
+            "Effect": "Allow",
+            "Action": [
+                "cloudwatch:PutMetricAlarm"
+            ],
+            "Resource": "arn:aws:cloudwatch:*:*:alarm:*"
+        },
+        {
+            "Sid": "GetAccountId",
+            "Effect": "Allow",
+            "Action": "sts:GetCallerIdentity",
+            "Resource": "*"
+        },
+        {
+            "Sid": "AllowSnsAndLambdaActions",
+            "Effect": "Allow",
+            "Action": [
+                "sns:Publish",
+                "lambda:InvokeFunction"
+            ],
+            "Resource": [
+                "arn:aws:sns:*:*:*",
+                "arn:aws:lambda:*:*:function:*"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,17 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ListMskClusters",
+            "Effect": "Allow",
+            "Action": "kafka:ListClusters",
+            "Resource": "*"
+        },
+        {
+            "Sid": "InvokeCreationLambda",
+            "Effect": "Allow",
+            "Action": "lambda:InvokeFunction",
+            "Resource": "arn:aws:lambda:*:*:function:<your-creation-lambda-name>"
+        }
+    ]
+}
