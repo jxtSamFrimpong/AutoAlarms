@@ -39,10 +39,25 @@ locals {
       source      = ["aws.elasticache"]
       detail-type = ["Cache Created", "Cache Updated", "Cache Deleted"]
     }
+    opensearch = {
+      source      = ["aws.es"]
+      detail-type = ["AWS API Call via CloudTrail"]
+      detail = { eventName = [
+        "CreateDomain", "DeleteDomain", "UpdateDomainConfig", "UpgradeDomain",
+        "CreateElasticsearchDomain", "DeleteElasticsearchDomain",
+        "UpdateElasticsearchDomainConfig", "UpgradeElasticsearchDomain",
+        "AddTags", "RemoveTags",
+      ] }
+    }
+    opensearch-news = {
+      source      = ["aws.es"]
+      detail-type = ["Amazon OpenSearch Service Domain Update Notification"]
+    }
     tags = {
       source = ["aws.tag"]
       resources = [
         { prefix = "arn:${local.partition}:elasticache:" },
+        { prefix = "arn:${local.partition}:es:" },
         { prefix = "arn:${local.partition}:kafka:" },
         { prefix = "arn:${local.partition}:rds:" },
       ]

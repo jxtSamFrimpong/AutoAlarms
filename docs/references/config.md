@@ -22,7 +22,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 | --- | --- | --- |
 | `name` | Resource name | `["payments-*"]` |
 | `tags` | Tag values; `["*"]` means any value | `{ env: [prod, staging] }` |
-| `engine` | Engine (RDS and ElastiCache) | `[postgres]` |
+| `engine` | Engine (not for MSK) | `[postgres]` |
 | `broker_type` | `standard`, `express` or `serverless` (MSK only) | `[standard]` |
 | `regions` | Region | `[eu-west-1]` |
 
@@ -137,6 +137,47 @@ overrides:
 
 Some of these apply only to certain engines and sizes. Sources and conditions are in
 [alarms_elasticache.md](alarms_elasticache.md). Custom alarms are for each node unless they say `level: serverless`.
+
+### OpenSearch alarms
+
+| Alarm | Unit | Default |
+| --- | --- | --- |
+| `status_red` | 1 means yes | 1 |
+| `status_yellow` | 1 means yes | 1 |
+| `writes_blocked` | 1 means yes | 1 |
+| `nodes` | percent of expected nodes | 100 |
+| `snapshot_failed` | count | 1 |
+| `storage_free` | percent of a node's disk | 25 |
+| `throughput_throttled` | 1 means yes | 1 |
+| `iops_throttled` | 1 means yes | 1 |
+| `read_latency` | milliseconds | 1,000 |
+| `write_latency` | milliseconds | 1,000 |
+| `cpu` | percent | 80 |
+| `jvm_memory` | percent | 95 |
+| `old_gen_memory` | percent | 80 |
+| `shards` | percent of AWS's recommendation | 100 |
+| `server_errors` | percent of requests | 10 |
+| `write_queue` | count | 100 |
+| `search_queue` | count | 500 |
+| `search_queue_peak` | count | 5,000 |
+| `writes_rejected` | increase per minute | 1 |
+| `searches_rejected` | increase per minute | 1 |
+| `master_cpu` | percent | 50 |
+| `master_jvm_memory` | percent | 95 |
+| `master_old_gen_memory` | percent | 80 |
+| `master_unreachable` | 1 means reachable | 1 |
+| `key_disabled` | 1 means yes | 1 |
+| `key_lost` | 1 means yes | 1 |
+| `warm_cpu` | percent | 80 |
+| `warm_jvm_memory` | percent | 95 |
+| `warm_old_gen_memory` | percent | 80 |
+| `warm_queue` | count | 20 |
+| `warm_failed` | count | 1 |
+| `cold_queue` | count | 20 |
+| `cold_failed` | count | 1 |
+
+Some of these apply only to domains with master nodes, warm or cold storage, or encryption. Sources and conditions are in
+[alarms_opensearch.md](alarms_opensearch.md).
 
 ### All services
 

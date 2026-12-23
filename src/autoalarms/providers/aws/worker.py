@@ -26,6 +26,7 @@ from autoalarms.providers.aws.messages import about_alarm, about_run
 from autoalarms.providers.aws.secrets import read_secret
 from autoalarms.providers.aws.services.elasticache import ElastiCache
 from autoalarms.providers.aws.services.msk import Msk
+from autoalarms.providers.aws.services.opensearch import OpenSearch
 from autoalarms.providers.aws.services.rds import Rds
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ logger = logging.getLogger(__name__)
 SERVICES: Mapping[str, Callable[[Clients], Service]] = {
     "elasticache": ElastiCache,
     "msk": Msk,
+    "opensearch": OpenSearch,
     "rds": Rds,
 }
 _SECRETS = {"webhook", "bot_token"}

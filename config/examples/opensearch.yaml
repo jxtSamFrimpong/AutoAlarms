@@ -1,0 +1,13 @@
+version: 1
+enabled: true
+
+alarms:
+  storage_free:
+    threshold: 20
+    warning: { enabled: true, threshold: 30 }
+
+overrides:
+  # A single-node test domain is always yellow, because replicas need a second node.
+  - match: { tags: { env: [test] } }
+    alarms:
+      status_yellow: { enabled: false }

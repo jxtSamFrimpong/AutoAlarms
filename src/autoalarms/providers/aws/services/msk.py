@@ -1,29 +1,20 @@
 """Watch MSK clusters and their brokers."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
-from autoalarms.core.models import AlarmSettings, AlarmSpec, Resource, ResourceKey, Rule, Target
-from autoalarms.core.ports import Listing, NotReady
-from autoalarms.providers.aws.clients import Clients
-from autoalarms.providers.aws.services.definitions import built_in, custom, rules_for
-from autoalarms.providers.aws.services.msk_rules import BY_ID, DEFINITIONS, Facts
+from autoalarms.core.models import Resource, Target
+from autoalarms.core.ports import Listing
+from autoalarms.providers.aws.services.msk_rules import DEFINITIONS, Facts
+from autoalarms.providers.aws.services.regional import Regional
 
 _CHANGING = {"CREATING", "DELETING"}
 
 
-class Msk:
-    """Implements the Service port.
-
-    MSK announces only the start of an operation, and an account has few clusters. So every trigger
-    looks at the whole region, again and again until nothing is being created or deleted.
-    """
-
+class Msk(Regional[Facts]):
     name = "msk"
-
-    def __init__(self, clients: Clients) -> None:
-        self._clients = clients
-        self._facts: dict[tuple[Target, ResourceKey], Facts | None] = {}
+    namespace = "AWS/Kafka"
+    definitions = DEFINITIONS
 
     def list_resources(self, target: Target) -> Listing:
         kafka = self._clients.get("kafka", target)
@@ -33,29 +24,11 @@ class Msk:
                 found += self._describe(target, kafka, cluster)
         return Listing(found)
 
-    def get_resource(self, target: Target, key: ResourceKey) -> Resource | None:
-        return next((r for r in self.list_resources(target).resources if r.key == key), None)
-
-    def related(self, target: Target, key: ResourceKey) -> Sequence[ResourceKey]:
-        return ()
-
-    def rules(self, resource: Resource) -> list[Rule]:
-        facts = self._facts[resource.target, resource.key]
-        if facts is None:
-            raise NotReady
-        return rules_for(DEFINITIONS, facts, resource.name)
-
-    def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
-        dimensions = {"Cluster Name": resource.name}
-        if resource.kind == "broker":
-            cluster, _, broker = resource.name.rpartition("/")
-            dimensions = {"Cluster Name": cluster, "Broker ID": broker}
-        if settings.custom:
-            return custom(settings, resource, name, "AWS/Kafka", dimensions)
-        facts = self._facts[resource.target, resource.key]
-        assert facts
-        definition = BY_ID[settings.rule_id]
-        return built_in(definition, facts, settings, resource, name, "AWS/Kafka", dimensions)
+    def dimensions(self, resource: Resource) -> Mapping[str, str]:
+        if resource.kind == "cluster":
+            return {"Cluster Name": resource.name}
+        cluster, _, broker = resource.name.rpartition("/")
+        return {"Cluster Name": cluster, "Broker ID": broker}
 
     def _describe(self, target: Target, kafka: Any, cluster: Mapping[str, Any]) -> list[Resource]:
         """The cluster, followed by its brokers if it has any we can see."""
@@ -79,8 +52,7 @@ class Msk:
                 has_parts=kind != "serverless",
                 changing=state == "UPDATING",
             )
-            self._facts[target, made.key] = facts
-            return made
+            return self._add(made, facts)
 
         if state in _CHANGING:
             return [resource("cluster", name, None)]

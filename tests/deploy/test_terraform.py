@@ -18,7 +18,12 @@ import boto3
 import pytest
 from moto.server import ThreadedMotoServer
 
-from autoalarms.providers.aws.events import ELASTICACHE_CALLS, MSK_CALLS, RDS_EVENT_IDS
+from autoalarms.providers.aws.events import (
+    ELASTICACHE_CALLS,
+    MSK_CALLS,
+    OPENSEARCH_CALLS,
+    RDS_EVENT_IDS,
+)
 
 ROOT = Path(__file__).parents[2]
 MODULE = ROOT / "deploy/aws/terraform"
@@ -227,9 +232,14 @@ def test_tag_changes_arrive_in_both_forms(deployed):
     assert deployed.work()["handled"] == 0
 
 
-def test_msk_and_elasticache_events_arrive(deployed):
+def test_events_of_the_other_services_arrive(deployed):
     deployed.work()
-    for name in ("msk_cluster_created", "tag_change_msk", "elasticache_group_modified"):
+    for name in (
+        "msk_cluster_created",
+        "tag_change_msk",
+        "elasticache_group_modified",
+        "opensearch_domain_updated",
+    ):
         deployed.happen(name)
         assert deployed.work()["handled"] == 2, name
 
@@ -296,4 +306,5 @@ def test_the_rules_and_the_function_agree_on_events():
 
     assert calls("msk = {", "elasticache = {") == MSK_CALLS
     assert calls("elasticache = {", "elasticache-news = {") == ELASTICACHE_CALLS
+    assert calls("opensearch = {", "opensearch-news = {") == OPENSEARCH_CALLS
     assert set(re.findall(r"RDS-EVENT-\d+", text)) == RDS_EVENT_IDS

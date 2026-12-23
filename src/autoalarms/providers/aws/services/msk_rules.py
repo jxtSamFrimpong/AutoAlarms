@@ -147,4 +147,3 @@ DEFINITIONS: tuple[Definition[Facts], ...] = (
         statistic="Sum",
     ),
 )
-BY_ID = {d.id: d for d in DEFINITIONS}

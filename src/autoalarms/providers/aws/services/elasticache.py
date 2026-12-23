@@ -5,12 +5,12 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-from autoalarms.core.models import AlarmSettings, AlarmSpec, Resource, ResourceKey, Rule, Target
-from autoalarms.core.ports import Listing, NotReady
+from autoalarms.core.models import Resource, Target
+from autoalarms.core.ports import Listing
 from autoalarms.providers.aws.clients import Clients
-from autoalarms.providers.aws.services.definitions import built_in, custom, rules_for
-from autoalarms.providers.aws.services.elasticache_rules import BY_ID, DEFINITIONS, GIB, Facts
+from autoalarms.providers.aws.services.elasticache_rules import DEFINITIONS, GIB, Facts
 from autoalarms.providers.aws.services.hardware import Hardware
+from autoalarms.providers.aws.services.regional import Regional
 
 _ONLY_NODE = "0001"
 """Valkey and Redis clusters have one node each, and this is always its number."""
@@ -18,19 +18,14 @@ _COMING_OR_GOING = {"creating", "deleting"}
 _BROKEN = {"create-failed", "restore-failed"}
 
 
-class ElastiCache:
-    """Implements the Service port.
-
-    Like MSK, ElastiCache mostly announces the start of an operation, so every trigger looks at the
-    whole region until nothing is changing.
-    """
-
+class ElastiCache(Regional[Facts]):
     name = "elasticache"
+    namespace = "AWS/ElastiCache"
+    definitions = DEFINITIONS
 
     def __init__(self, clients: Clients) -> None:
-        self._clients = clients
+        super().__init__(clients)
         self._hardware = Hardware(clients)
-        self._facts: dict[tuple[Target, ResourceKey], Facts | None] = {}
 
     def list_resources(self, target: Target) -> Listing:
         api = self._clients.get("elasticache", target)
@@ -49,30 +44,11 @@ class ElastiCache:
                 found += self._serverless(target, api, cache)
         return Listing(found)
 
-    def get_resource(self, target: Target, key: ResourceKey) -> Resource | None:
-        return next((r for r in self.list_resources(target).resources if r.key == key), None)
-
-    def related(self, target: Target, key: ResourceKey) -> Sequence[ResourceKey]:
-        return ()
-
-    def rules(self, resource: Resource) -> list[Rule]:
-        facts = self._facts[resource.target, resource.key]
-        if facts is None:
-            raise NotReady
-        return rules_for(DEFINITIONS, facts, resource.name)
-
-    def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
+    def dimensions(self, resource: Resource) -> Mapping[str, str]:
         if resource.kind == "serverless":
-            dimensions = {"clusterId": resource.name}
-        else:
-            cluster, _, node = resource.name.partition("/")
-            dimensions = {"CacheClusterId": cluster, "CacheNodeId": node or _ONLY_NODE}
-        if settings.custom:
-            return custom(settings, resource, name, "AWS/ElastiCache", dimensions)
-        facts = self._facts[resource.target, resource.key]
-        assert facts
-        definition = BY_ID[settings.rule_id]
-        return built_in(definition, facts, settings, resource, name, "AWS/ElastiCache", dimensions)
+            return {"clusterId": resource.name}
+        cluster, _, node = resource.name.partition("/")
+        return {"CacheClusterId": cluster, "CacheNodeId": node or _ONLY_NODE}
 
     def _group(self, target: Target, api: Any, group: Mapping[str, Any]) -> Iterator[Resource]:
         name, engine = group["ReplicationGroupId"], group.get("Engine", "redis")
@@ -166,8 +142,7 @@ class ElastiCache:
                 has_parts=kind != "serverless",
                 changing=status == "modifying",
             )
-            self._facts[target, made.key] = known
-            yield made
+            yield self._add(made, known)
 
     def _tags(self, api: Any, arn: str) -> dict[str, str] | None:
         """None while ElastiCache refuses to say, which it does during some changes."""

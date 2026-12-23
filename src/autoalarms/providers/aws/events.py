@@ -39,12 +39,22 @@ ELASTICACHE_CALLS = frozenset(
     }
 )
 ELASTICACHE_NEWS = frozenset({"Cache Created", "Cache Updated", "Cache Deleted"})
+OPENSEARCH_CALLS = frozenset(
+    {
+        *("CreateDomain", "DeleteDomain", "UpdateDomainConfig", "UpgradeDomain"),
+        *("CreateElasticsearchDomain", "DeleteElasticsearchDomain"),
+        *("UpdateElasticsearchDomainConfig", "UpgradeElasticsearchDomain"),
+        *("AddTags", "RemoveTags"),
+    }
+)
+OPENSEARCH_NEWS = frozenset({"Amazon OpenSearch Service Domain Update Notification"})
 _REGIONAL = {
-    "aws.elasticache": ("elasticache", ELASTICACHE_CALLS),
-    "aws.kafka": ("msk", MSK_CALLS),
-    "aws.kafka-cluster": ("msk", MSK_CALLS),
+    "aws.elasticache": ("elasticache", ELASTICACHE_CALLS, ELASTICACHE_NEWS),
+    "aws.es": ("opensearch", OPENSEARCH_CALLS, OPENSEARCH_NEWS),
+    "aws.kafka": ("msk", MSK_CALLS, frozenset[str]()),
+    "aws.kafka-cluster": ("msk", MSK_CALLS, frozenset[str]()),
 }
-"""Services that are checked a region at a time, and the API calls worth reacting to."""
+"""Services checked a region at a time: the API calls and the announcements worth reacting to."""
 _CACHE_KINDS = {"cluster", "replicationgroup", "serverlesscache"}
 _RDS_KINDS = {"db": "instance", "cluster": "cluster"}
 
@@ -62,9 +72,9 @@ def jobs_from(
         return [Job(s, Target(account, r)) for r in regions for s in services]
 
     if source in _REGIONAL:
-        service, calls = _REGIONAL[source]
+        service, calls, news = _REGIONAL[source]
         called = detail.get("eventName") in calls and not detail.get("errorCode")
-        if called or kind in ELASTICACHE_NEWS:
+        if called or kind in news:
             return _known([Job(service, _origin(event))], account, regions)
         return []
 
@@ -98,6 +108,8 @@ def _job(arn: str) -> Job | None:
     parts = arn.split(":", 6)
     if len(parts) == 6 and parts[2] == "kafka" and parts[5].startswith("cluster/"):
         return Job("msk", Target(parts[4], parts[3]))
+    if len(parts) == 6 and parts[2] == "es" and parts[5].startswith("domain/"):
+        return Job("opensearch", Target(parts[4], parts[3]))
     if len(parts) == 7 and parts[2] == "elasticache" and parts[5] in _CACHE_KINDS:
         return Job("elasticache", Target(parts[4], parts[3]))
     if len(parts) != 7 or parts[2] != "rds" or parts[5] not in _RDS_KINDS:

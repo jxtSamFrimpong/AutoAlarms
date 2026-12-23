@@ -115,4 +115,3 @@ DEFINITIONS: tuple[Definition[Facts], ...] = (
         scale=lambda f: percent_of(f.storage_limit_bytes),
     ),
 )
-BY_ID = {d.id: d for d in DEFINITIONS}

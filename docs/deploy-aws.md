@@ -7,7 +7,7 @@ One deployment watches every region you list, in one AWS account.
 ## What you need
 
 - Terraform 1.5 or newer, with the AWS provider 6.0 or newer
-- CloudTrail switched on in each region, for MSK and ElastiCache events and as a second source for RDS tag changes
+- CloudTrail switched on in each region, for MSK, ElastiCache and OpenSearch events and as a second source for RDS tag changes
 - Permission to create Lambda functions, queues, buckets, IAM roles and EventBridge rules
 - Until the first release: Python 3.12 or newer and this repository, to build the function package
 
@@ -74,7 +74,7 @@ would be. When you are happy, remove `dry_run` and apply again.
 
 ## What it may do in your account
 
-It can read RDS databases, MSK clusters, ElastiCache caches, instance types, alarms and tags. It can only create, change or delete alarms whose name
+It can read RDS databases, MSK clusters, ElastiCache caches, OpenSearch domains, instance types, alarms and tags. It can only create, change or delete alarms whose name
 starts with your `alarm_prefix`; the IAM policy enforces that. It can read only the secrets your config names.
 
 ## Removing it

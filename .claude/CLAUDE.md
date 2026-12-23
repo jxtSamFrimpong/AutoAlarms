@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 03: MSK and ElastiCache built (WS_11). Still waiting for the first real deployment, by the user.**
+> **Status**: 🔄 **Phase 03: MSK, ElastiCache and OpenSearch built (WS_12). Still waiting for the first real deployment, by the user.**
 
 ---
 
@@ -14,7 +14,8 @@ AWS first, then GCP and Azure.
 - **`docs/references/vision.md`**: what we are building and why.
 - **`docs/references/design.md`**: architecture, the **source of truth**. Read it before any design choice.
 - **`docs/references/config.md`**: the configuration format users write.
-- **`docs/references/alarms_rds.md`** **`alarms_msk.md`** and **`alarms_elasticache.md`**: metrics, thresholds, sources and caveats.
+- **`docs/references/alarms_rds.md`** **`alarms_msk.md`**, **`alarms_elasticache.md`** and
+  **`alarms_opensearch.md`**: metrics, thresholds, sources and caveats.
 - **`docs/references/legacy.md`**: what the old code did, and the bugs we must not repeat.
 - **`docs/README.md`**: how planning works here (phase → workstream → task).
 
@@ -104,8 +105,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
   tested without an AWS account.
 - **Phase 02 (WS_06 to WS_09)**: RDS end to end, with chat messages and a Terraform module. Not yet run on real AWS.
-- **WS_10**: MSK.
-- **WS_11**: ElastiCache, on `dev/ws11-elasticache`. Also makes changes in progress get checked again.
+- **WS_10 and WS_11**: MSK and ElastiCache. Changes in progress are checked again until they finish.
+- **WS_12**: OpenSearch, on `dev/ws12-opensearch`.
 
 **What is being worked on**:
 
@@ -118,7 +119,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What is next**:
 
 1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. WS_12: OpenSearch, then EC2 (`docs/phases/03_more_services.md`).
+2. WS_13: EC2 (`docs/phases/03_more_services.md`).
 
 **Resolved decisions**:
 

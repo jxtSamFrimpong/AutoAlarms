@@ -6,13 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from autoalarms.providers.aws.services import elasticache_rules, msk_rules, rds_rules
+from autoalarms.providers.aws.services import (
+    elasticache_rules,
+    msk_rules,
+    opensearch_rules,
+    rds_rules,
+)
 
 ROOT = Path(__file__).parents[2]
 SERVICES = {
     "RDS": rds_rules.DEFINITIONS,
     "MSK": msk_rules.DEFINITIONS,
     "ElastiCache": elasticache_rules.DEFINITIONS,
+    "OpenSearch": opensearch_rules.DEFINITIONS,
 }
 
 

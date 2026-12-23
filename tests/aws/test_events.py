@@ -31,6 +31,7 @@ def jobs(name, account=ACCOUNT, regions=("eu-west-1", "us-east-1")):
         ("msk_cluster_created", [Job("msk", HOME)]),
         ("tag_change_msk", [Job("msk", HOME)]),
         ("elasticache_group_modified", [Job("elasticache", HOME)]),
+        ("opensearch_domain_updated", [Job("opensearch", HOME)]),
         ("schedule", ALL),
         ("config_uploaded", ALL),
     ],
@@ -39,19 +40,28 @@ def test_events_become_jobs(event, expected):
     assert jobs(event) == expected
 
 
+UPDATED = "Amazon OpenSearch Service Domain Update Notification"
+
+
 @pytest.mark.parametrize(
-    ("event", "expected"),
+    ("event", "service"),
     [
-        ({"source": "aws.elasticache", "detail-type": "Cache Created"}, 1),
-        ({"source": "aws.elasticache", "detail-type": "Snapshot Created"}, 0),
-        ({"source": "aws.tag", "resources": ["arn:aws:elasticache:R:A:replicationgroup:shop"]}, 1),
-        ({"source": "aws.tag", "resources": ["arn:aws:elasticache:R:A:snapshot:shop"]}, 0),
+        ({"source": "aws.elasticache", "detail-type": "Cache Created"}, "elasticache"),
+        ({"source": "aws.elasticache", "detail-type": "Snapshot Created"}, None),
+        ({"source": "aws.elasticache", "detail-type": UPDATED}, None),
+        ({"source": "aws.es", "detail-type": UPDATED}, "opensearch"),
+        ({"source": "aws.es", "detail-type": "Domain Error Notification"}, None),
+        ({"source": "aws.tag", "resources": ["elasticache:R:A:replicationgroup:x"]}, "elasticache"),
+        ({"source": "aws.tag", "resources": ["elasticache:R:A:snapshot:x"]}, None),
+        ({"source": "aws.tag", "resources": ["es:R:A:domain/logs"]}, "opensearch"),
     ],
 )
-def test_elasticache_news_and_tags(event, expected):
-    text = json.dumps({**event, "account": ACCOUNT, "region": "eu-west-1"})
-    event = json.loads(text.replace(":R:A:", f":eu-west-1:{ACCOUNT}:"))
-    assert jobs_from(event, ACCOUNT, ["eu-west-1"], []) == [Job("elasticache", HOME)] * expected
+def test_announcements_and_tags_of_regional_services(event, service):
+    event = {**event, "account": ACCOUNT, "region": "eu-west-1"}
+    arns = [r.replace(":R:A:", f":eu-west-1:{ACCOUNT}:") for r in event.get("resources", ())]
+    event["resources"] = [f"arn:aws:{arn}" for arn in arns]
+    expected = [Job(service, HOME)] if service else []
+    assert jobs_from(event, ACCOUNT, ["eu-west-1"], []) == expected
 
 
 def test_a_refused_msk_call_is_ignored():
