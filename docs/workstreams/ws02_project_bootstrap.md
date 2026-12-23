@@ -3,14 +3,14 @@
 ## Workstream Overview
 
 - **Parent Phase**: [01 Foundation](../phases/01_foundation.md)
-- **Status**: 🔄 In Progress (waiting for the first green CI run)
+- **Status**: ✅ Completed 2026-12-23
 - **Dependencies**: WS_01
 
 ## Goals & Deliverables
 
 - [x] Installable package with the config schemas inside it (`pyproject.toml`)
 - [x] One command for the green gate, `make check`: ruff, mypy strict, pytest
-- [ ] CI runs the same gate on Python 3.12 and 3.13, builds the package and scans for secrets
+- [x] CI runs the same gate on Python 3.12 and 3.13, builds the package and scans for secrets
 - [x] Secret scan catches Teams and Discord webhooks, which gitleaks misses by default
 - [x] `CONTRIBUTING.md`
 
