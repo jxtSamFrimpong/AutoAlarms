@@ -32,6 +32,8 @@ class Resource:
     """Normalised facts used for matching, such as ``engine``."""
     parent: str = ""
     """Name of the resource this one is part of. Patterns for the parent also match this one."""
+    has_parts: bool = True
+    """False if this kind of resource normally has parts, such as brokers, but this one has none."""
 
     @property
     def key(self) -> "ResourceKey":

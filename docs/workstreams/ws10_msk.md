@@ -22,7 +22,12 @@
   repeat the same chat message. This also applies to RDS now.
 - **WS10-D4: use detailed metrics only if the cluster already has them.** _Rejected: switching them on, which costs money._
 
+- **WS10-D5: a custom alarm for brokers that meets a serverless cluster is reported as a problem.** Silence would look
+  like coverage. _Rejected: a log line only._
+
 ## Known gaps
+
+- Express brokers have throughput limits per size. AWS recommends no alarm for them, and neither do we yet.
 
 - MSK events depend on CloudTrail being on in each region, and AWS calls their delivery best effort. The weekly refresh
   covers the rest.

@@ -30,6 +30,11 @@ class Kafka:
         self.brokers[name], self.states[name] = list(brokers), "ACTIVE"
         self.details[name] = extra
 
+    def serverless(self, name):
+        self.client.create_cluster_v2(
+            ClusterName=name, Serverless={"VpcConfigs": [{"SubnetIds": ["a"]}]}
+        )
+
     def delete(self, name):
         self.client.delete_cluster(ClusterArn=self.arns.pop(name))
 

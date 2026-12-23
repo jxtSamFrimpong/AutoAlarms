@@ -66,7 +66,7 @@ def kafka(aws):
 
 @pytest.fixture
 def run(aws, store):
-    def go(text="", only=None):
+    def go(text="", only=None, problems=0):
         config = parse(
             {
                 "autoalarms.yaml": "version: 1\nregions: [eu-west-1]\n"
@@ -75,7 +75,7 @@ def run(aws, store):
             }
         )
         report = reconcile(config, Msk(Clients(HOME.account, aws)), store, HOME, only)
-        assert report.problems == []
+        assert len(report.problems) == problems, report.problems
         return report
 
     return go
@@ -139,9 +139,7 @@ def test_a_failed_cluster_is_left_out(kafka, run, store):
 
 
 def test_serverless_clusters_get_only_the_alarms_users_define(kafka, run, store):
-    kafka.client.create_cluster_v2(
-        ClusterName="light", Serverless={"VpcConfigs": [{"SubnetIds": ["a"]}]}
-    )
+    kafka.serverless("light")
     run()
     assert alarms(store) == {}
     run("""
@@ -154,6 +152,39 @@ custom_alarms:
         "Cluster Name": "light",
         "Consumer Group": "checkout",
         "Topic": "orders",
+    }
+
+
+LAG = 'custom_alarms: { lag: { metric: M, statistic: Sum, comparison: ">", threshold: 1 } }\n'
+
+
+def test_a_custom_alarm_that_cannot_reach_a_serverless_cluster_is_reported(kafka, run, store):
+    kafka.create(brokers=[1])
+    kafka.serverless("light")
+    [problem] = run(LAG, problems=1).problems
+    assert problem.startswith("light: custom alarm lag is for each broker")
+    assert "level: cluster" in problem
+    off = "{ match: { broker_type: [serverless] }, custom_alarms: { lag: { enabled: false } } }"
+    run(LAG + f"overrides: [{off}]\n")
+    run(LAG + "select: { exclude: [{ name: [light] }] }\n")
+    assert ("orders/1", "lag") in alarms(store)
+
+
+def test_an_express_cluster(kafka, run, store):
+    kafka.create(
+        "fast",
+        [1, 2],
+        "express.m7g.4xlarge",
+        EnhancedMonitoring="PER_BROKER",
+        ClientAuthentication={"Sasl": {"Iam": {"Enabled": True}}},
+    )
+    kafka.create("newer", [1], "express.m9g.48xlarge")
+    run()
+    found = {key: spec.threshold for key, spec in alarms(store).items()}
+    broker = {"cpu": 60, "partitions": 6000, "iam_connections": 2400, "iam_connection_rate": 80}
+    assert found == {
+        **{(f"fast/{b}", alarm): t for b in (1, 2) for alarm, t in broker.items()},
+        ("newer/1", "cpu"): 60,  # a size we do not know yet, so no partition limit
     }
 
 

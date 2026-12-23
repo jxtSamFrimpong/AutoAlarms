@@ -109,6 +109,15 @@ seconds-versus-milliseconds bug. Sources and engine rules are in [alarms_rds.md]
 
 Some of these apply only to certain clusters. Sources and conditions are in [alarms_msk.md](alarms_msk.md).
 
+Custom alarms are for each broker unless they say `level: cluster`. Serverless clusters have no brokers, so AutoAlarms
+reports any custom alarm that misses one. If that is intended, switch the alarm off there:
+
+```yaml
+overrides:
+  - match: { broker_type: [serverless] }
+    custom_alarms: { broker_only_alarm: { enabled: false } }
+```
+
 ### All services
 
 `warning` stays off until it says `enabled: true`, and needs a threshold unless the table suggests one.

@@ -51,6 +51,23 @@ def alarms_for(
     return result
 
 
+def unreachable(config: ServiceConfig, resource: Resource) -> list[str]:
+    """Custom alarms that silently miss a resource, because they are for parts it does not have."""
+    if resource.has_parts or not is_covered(config.include, config.exclude, resource):
+        return []
+    overrides = [o for o in config.overrides if matches(o["match"], resource)]
+    problems = []
+    for alarm_id in config.custom_alarms:
+        layers = _layers("custom_alarms", alarm_id, config.custom_alarms, overrides)
+        merged = _merge(_CUSTOM_DEFAULTS, layers)
+        if merged["enabled"] and merged["level"] != resource.kind:
+            problems.append(
+                f"{resource.name}: custom alarm {alarm_id} is for each {merged['level']}, and this "
+                f"{resource.kind} has none. Use 'level: {resource.kind}', or switch it off here"
+            )
+    return problems
+
+
 def _layers(
     section: str, alarm_id: str, base: Mapping[str, Any], overrides: Iterable[Mapping[str, Any]]
 ) -> list[Mapping[str, Any]]:

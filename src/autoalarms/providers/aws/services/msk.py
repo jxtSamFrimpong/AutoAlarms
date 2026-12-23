@@ -76,6 +76,7 @@ class Msk:
                 tags=cluster.get("Tags", {}),
                 attributes={"broker_type": kind},
                 parent=name if level == "broker" else "",
+                has_parts=kind != "serverless",
             )
             self._facts[target, made.key] = facts
             return made

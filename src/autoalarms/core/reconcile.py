@@ -18,7 +18,7 @@ from autoalarms.core.models import (
 )
 from autoalarms.core.ports import AlarmStore, NotReady, Service
 from autoalarms.core.selectors import skips
-from autoalarms.core.settings import alarms_for
+from autoalarms.core.settings import alarms_for, unreachable
 
 _OFF = ServiceConfig(enabled=False)
 
@@ -94,6 +94,8 @@ def reconcile(
             undecided.add(resource.key)
         else:
             desired.update({spec.name: spec for spec in specs})
+            if settings.enabled:
+                report.problems += unreachable(settings, resource)
 
     _write(config, store, target, desired, existing, report)
     if complete:
