@@ -1,0 +1,37 @@
+# Phase 02: RDS End to End
+
+## Phase Overview
+
+- **Objective**: Someone can deploy AutoAlarms with Terraform and get correct alarms and chat messages for RDS.
+- **Status**: Proposed
+- **Depends on**: Phase 01
+
+## Goals
+
+- [ ] RDS service: discovery, engine-aware rules and unit conversion
+- [ ] Entry point: events, weekly refresh and config changes, through a queue
+- [ ] Teams and Slack messages when alarms fire, and run reports
+- [ ] Terraform module
+
+## Assumptions This Phase Rests On
+
+| Assumption | Risk if false | De-risked by | Status |
+| --- | --- | --- | --- |
+| Clusters and their instances fit the service interface | Rework the interface | WS_06 | ⬚ |
+| Totals exist for local storage, network bandwidth and volume limit | Change those three alarms to absolute values | WS_06 | ⬚ |
+| RDS events arrive in the documented form | Missed updates until the weekly refresh | Documented samples, then the first real deployment | ⬚ |
+
+## Workstreams Mapping
+
+| Workstream | Name | Status |
+| --- | --- | --- |
+| WS_06 | RDS service: discovery, rules, conversion | ⬚ Not started |
+| WS_07 | Entry point: triggers, queue, rechecks | ⬚ Not started |
+| WS_08 | Notifications: Teams and Slack | ⬚ Not started |
+| WS_09 | Terraform module, tested against moto | ⬚ Not started |
+
+## Success Criteria
+
+- [ ] A test for every supported engine and role shows exactly the alarms in `../references/alarms_rds.md`
+- [ ] Creating, resizing and deleting a database in moto leads to the right alarms
+- [ ] The first real deployment behaves the same, checked by the user

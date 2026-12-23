@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01: reconcile engine done (WS_04). Next: the AWS provider base (WS_05).**
+> **Status**: 🔄 **Phase 01 done: the engine manages CloudWatch alarms in moto. Next: phase 02, RDS.**
 
 ---
 
@@ -100,8 +100,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What was completed**:
 
 - **Reset, harness and design**: old code on `dev/legacy` and `dev/company-neutral`; design locked.
-- **WS_01 to WS_03**: RDS catalogue and config format locked; project and CI set up; config loading, resource matching and final alarm settings.
-- **WS_04**: reconcile engine with report and delete modes, on `dev/ws04-reconcile`.
+- **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
+  tested without an AWS account. WS_05 is on `dev/ws05-aws-alarms`.
 
 **What is being worked on**:
 
@@ -113,8 +113,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. WS_05: AWS provider base (alarms, tags, events), tested with moto.
-2. Phase 02: the RDS plugin.
+1. WS_06: the RDS service, with engine-aware rules (`docs/phases/02_rds.md`).
+2. WS_07: entry point for events, refresh and config changes.
 
 **Resolved decisions**:
 

@@ -13,8 +13,11 @@ license-files = ["LICENSE"]
 dependencies = ["jsonschema>=4.23", "PyYAML>=6.0.2"]
 
 [project.optional-dependencies]
+aws = ["boto3>=1.35"]
 dev = [
+    "autoalarms[aws]",
     "build>=1.2",
+    "moto[cloudwatch,events,rds,resourcegroupstaggingapi,sqs]>=5.0.20",
     "mypy>=1.13",
     "pytest>=8.3",
     "pytest-cov>=6.0",
@@ -36,6 +39,10 @@ filterwarnings = ["error"]
 strict = true
 packages = ["autoalarms"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100
