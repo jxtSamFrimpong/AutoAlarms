@@ -105,6 +105,21 @@ addition for multi-account targets.
 
 One global file plus one per service, checked against published schemas. See [config.md](config.md).
 
+## Testing without a cloud account
+
+Development and CI use no AWS account. Three layers:
+
+1. **Pure tests** for the core, with an in-memory provider that can misbehave on demand: failed or partial
+   listings, throttling, tags that show up late.
+2. **[moto](https://github.com/getmoto/moto)** for the AWS provider: a free, in-process AWS emulator. A trial on
+   2026-12-23 covered tagged and p90 alarms, tag search, RDS engines, Aurora members, separate regions, and
+   EventBridge to SQS.
+3. **Recorded events**: samples from AWS's documentation, checked against our event parsing.
+
+**What emulators cannot prove**: delays, quotas, exact permissions, and which events AWS really sends. moto also
+differs in one place we found: updating an alarm changes its tags, which real AWS does not. So the engine must
+not depend on tags appearing quickly, and the first real deployment is treated as a test.
+
 ## Dry run
 
 Shows planned changes and an estimated alarm cost without writing anything.

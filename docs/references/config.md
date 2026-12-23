@@ -87,7 +87,9 @@ seconds-versus-milliseconds bug. Sources and engine rules are in [alarms_rds.md]
 | `blocked_transactions` | percent of active transactions | 5 |  |
 | `aurora_replica_lag` | milliseconds | 1,000 |  |
 
-`warning` needs a threshold unless the table suggests one. `custom_alarms` use CloudWatch's own unit.
+`warning` stays off until it says `enabled: true`, and needs a threshold unless the table suggests one.
+Changing only `evaluation_periods` makes every datapoint in the new window count. `custom_alarms` use CloudWatch's own unit
+and default to 5 of 5 one-minute datapoints.
 
 ## Notifications
 
@@ -96,7 +98,7 @@ names. Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), ne
 
 ## Checked when the config loads
 
-The schema catches typos, wrong types and inline secrets. These need code (WS_03):
+The schema catches typos, wrong types and inline secrets. These are checked in code, some of them per resource because defaults vary by engine:
 
 - Every channel named in `notify` exists
 - Every custom alarm named in `overrides` is defined in `custom_alarms`

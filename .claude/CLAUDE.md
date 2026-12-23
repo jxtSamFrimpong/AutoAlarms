@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config and project setup done. Next: WS_03, the first engine code.**
+> **Status**: 🔄 **Phase 01: config engine done (WS_03). Next: the reconcile engine (WS_04).**
 
 ---
 
@@ -100,8 +100,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What was completed**:
 
 - **Reset, harness and design**: old code on `dev/legacy` and `dev/company-neutral`; design locked.
-- **WS_01**: RDS alarm catalogue and config format locked, with schemas, examples and tests.
-- **WS_02**: Python package, `make check`, CI and a stricter secret scan.
+- **WS_01 and WS_02**: RDS catalogue and config format locked; Python package, `make check` and CI.
+- **WS_03**: config loading, resource matching and final alarm settings, on `dev/ws03-config-engine`.
 
 **What is being worked on**:
 
@@ -113,9 +113,9 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. WS_03: write the spec, then build models, config loading and selectors (`docs/references/config.md`).
-2. WS_04: reconcile engine with an in-memory provider.
-3. WS_05: AWS feasibility spike. Needs an AWS test account from the user.
+1. WS_04: reconcile engine with an in-memory provider that can misbehave on demand.
+2. WS_05: AWS provider base, tested with moto.
+3. Phase 02: the RDS plugin.
 
 **Resolved decisions**:
 
@@ -149,6 +149,10 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 - **D-CONFIG-FORMAT: the format in `docs/references/config.md` [DECIDED, user].** Details and rejected
   alternatives are in `docs/archive/tasks/TASK_WS01_T3.md`.
+
+- **D-NO-AWS: development and CI use no AWS account [DECIDED, user].** moto emulates AWS; see "Testing without a
+  cloud account" in `design.md`. _Rejected: LocalStack, which since 2026 reportedly needs an account and token
+  even for free use, a hurdle for contributors._
 
 **Open decisions for user**:
 
