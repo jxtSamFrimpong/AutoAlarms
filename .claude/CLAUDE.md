@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format locked; WS_02 bootstrap under way.**
+> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config and project setup done. Next: WS_03, the first engine code.**
 
 ---
 
@@ -30,10 +30,14 @@ This file is the _working state_. When it disagrees with `design.md` on architec
 
 ## Green Gate
 
-Every task must pass this before sign-off. _Proposed; WS_02 makes it real._
+```bash
+make setup   # once per clone, inside a virtualenv; also enables the pre-push secret scan
+make check   # the gate: ruff, mypy strict, pytest
+make fix     # formatting and safe lint fixes
+```
 
-`pytest` green · `ruff check` and `ruff format --check` clean · `mypy` clean ·
-`terraform fmt -check` and `terraform validate` clean · no test-count regression.
+Every task must pass `make check` before sign-off, with no test-count regression. CI runs the same.
+Terraform checks join when the module exists.
 
 ---
 
@@ -95,23 +99,23 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What was completed**:
 
-- **Reset**: old code preserved on `dev/legacy` and `dev/company-neutral`; `main` cleared.
-- **Design**: vision captured and architecture proposed in `docs/references/`.
-- **Harness and decisions**: planning structure ported from Quotagate; the user settled the main choices;
-  RDS alarms catalogued from AWS docs.
+- **Reset, harness and design**: old code on `dev/legacy` and `dev/company-neutral`; design locked.
+- **WS_01**: RDS alarm catalogue and config format locked, with schemas, examples and tests.
+- **WS_02**: Python package, `make check`, CI and a stricter secret scan.
 
 **What is being worked on**:
 
-- WS_01: config format written on `dev/ws01-config`, awaiting the user's review.
+- Nothing in progress.
 
 **Active task trackers**:
 
-- `docs/active/TASK_WS01_T3.md`
+- None
 
 **What is next**:
 
-1. User reviews `docs/references/config.md`; then lock it and close WS_01.
-2. WS_02: bootstrap the Python project, green gate and CI.
+1. WS_03: write the spec, then build models, config loading and selectors (`docs/references/config.md`).
+2. WS_04: reconcile engine with an in-memory provider.
+3. WS_05: AWS feasibility spike. Needs an AWS test account from the user.
 
 **Resolved decisions**:
 
@@ -143,6 +147,9 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **D-RDS-VALUES: AWS's numbers by default, with optional warnings [DECIDED, user].** Two deliberate
   differences: free memory 10% (AWS suggests 25%) and PostgreSQL replica lag 300 s (AWS says 60 s).
 
+- **D-CONFIG-FORMAT: the format in `docs/references/config.md` [DECIDED, user].** Details and rejected
+  alternatives are in `docs/archive/tasks/TASK_WS01_T3.md`.
+
 **Open decisions for user**:
 
-- **Config format.** Decisions D1 to D6 in the tracker. Blocks WS_03.
+- None

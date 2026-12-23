@@ -15,7 +15,8 @@ while read -r local_ref local_oid remote_ref remote_oid; do
 	[ "$local_oid" = "$ZERO" ] && continue
 
 	if [ "$remote_oid" = "$ZERO" ] || ! git rev-parse -q --verify "$remote_oid^{commit}" >/dev/null 2>&1; then
-		range="$local_oid"
+		# New branch: scan only commits the remote does not have yet.
+		range="$local_oid --not --remotes=$1"
 	else
 		range="$remote_oid..$local_oid"
 	fi

@@ -1,7 +1,15 @@
-# Gitleaks config: default rules + project allowlist
+# Default rules, plus chat webhooks the defaults miss.
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Test-only placeholder, not a real credential"
-regexes = ['''test_api_key_12345''']
+[[rules]]
+id = "azure-workflow-webhook"
+description = "Signed Azure Logic Apps / Power Automate URL, used by Teams workflows"
+regex = '''https://[a-z0-9.-]+\.(?:logic\.azure\.com|api\.powerplatform\.com)[^\s"']*[?&]sig=[A-Za-z0-9_%-]{20,}'''
+keywords = ["logic.azure.com", "api.powerplatform.com"]
+
+[[rules]]
+id = "discord-webhook"
+description = "Discord webhook URL"
+regex = '''https://(?:[a-z]+\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[A-Za-z0-9_-]{40,}'''
+keywords = ["webhooks"]

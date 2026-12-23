@@ -29,13 +29,9 @@ EXPECTED_PATH = {
 
 
 def errors(path: Path) -> list:
-    schema = json.loads(
-        (SCHEMAS / f"{path.name.split('.')[0]}.schema.json").read_text()
-    )
+    schema = json.loads((SCHEMAS / f"{path.name.split('.')[0]}.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
-    return list(
-        Draft202012Validator(schema).iter_errors(yaml.safe_load(path.read_text()))
-    )
+    return list(Draft202012Validator(schema).iter_errors(yaml.safe_load(path.read_text())))
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)

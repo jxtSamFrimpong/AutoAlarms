@@ -50,7 +50,7 @@
 | Workstream | Name | Status | Plan |
 | --- | --- | --- | --- |
 | WS_01 | Design lock and config schema | ✅ Completed | [link](../workstreams/ws01_design_and_config.md) |
-| WS_02 | Project bootstrap, green gate and CI | ⬚ Not started | To write |
+| WS_02 | Project bootstrap, green gate and CI | 🔄 In Progress | [link](../workstreams/ws02_project_bootstrap.md) |
 | WS_03 | Models, config loading and selectors | ⬚ Not started | To write |
 | WS_04 | Reconcile engine with in-memory provider | ⬚ Not started | To write |
 | WS_05 | AWS feasibility spike | ⬚ Not started | To write; needs an AWS test account |
