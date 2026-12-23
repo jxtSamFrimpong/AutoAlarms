@@ -1,0 +1,78 @@
+{
+  "version": "0",
+  "id": "12345678-1234-1234-1234-123456789012",
+  "detail-type": "AWS API Call via CloudTrail",
+  "source": "aws.es",
+  "account": "111111111111",
+  "time": "2026-02-04T14:00:00Z",
+  "region": "eu-west-1",
+  "resources": [],
+  "detail": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "AssumedRole",
+      "principalId": "AIDACKCEVSQ6C2EXAMPLE",
+      "arn": "arn:aws:sts::111111111111:assumed-role/AdminRole/user",
+      "accountId": "111111111111",
+      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+      "sessionContext": {
+        "sessionIssuer": {
+          "type": "Role",
+          "principalId": "AIDACKCEVSQ6C2EXAMPLE",
+          "arn": "arn:aws:iam::111111111111:role/AdminRole",
+          "accountId": "111111111111",
+          "userName": "AdminRole"
+        }
+      }
+    },
+    "eventTime": "2026-02-04T14:00:00Z",
+    "eventSource": "es.amazonaws.com",
+    "eventName": "CreateDomain",
+    "awsRegion": "eu-west-1",
+    "sourceIPAddress": "203.0.113.0",
+    "userAgent": "aws-cli/2.0.0",
+    "requestParameters": {
+      "domainName": "test-domain",
+      "elasticsearchVersion": "7.10",
+      "elasticsearchClusterConfig": {
+        "instanceType": "t3.small.elasticsearch",
+        "instanceCount": 2,
+        "dedicatedMasterEnabled": false,
+        "zoneAwarenessEnabled": true
+      },
+      "eBSOptions": {
+        "eBSEnabled": true,
+        "volumeType": "gp3",
+        "volumeSize": 100
+      },
+      "accessPolicies": "{...}",
+      "encryptionAtRestOptions": {
+        "enabled": true
+      },
+      "nodeToNodeEncryptionOptions": {
+        "enabled": true
+      },
+      "domainEndpointOptions": {
+        "enforceHTTPS": true,
+        "tlsSecurityPolicy": "Policy-Min-TLS-1-2-2019-07"
+      }
+    },
+    "responseElements": {
+      "domainStatus": {
+        "domainId": "111111111111/test-domain",
+        "domainName": "test-domain",
+        "aRN": "arn:aws:es:eu-west-1:111111111111:domain/test-domain",
+        "created": true,
+        "deleted": false,
+        "processing": true
+      }
+    },
+    "requestID": "12345678-1234-1234-1234-123456789012",
+    "eventID": "87654321-4321-4321-4321-210987654321",
+    "readOnly": false,
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "111111111111",
+    "eventCategory": "Management"
+  }
+}
