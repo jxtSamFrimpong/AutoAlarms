@@ -86,6 +86,22 @@ class Rds:
         cluster = self._describe(target, "cluster", parent) if parent else None
         return _instance(target, instance, {parent: cluster} if parent and cluster else {})
 
+    def related(self, target: Target, key: ResourceKey) -> list[ResourceKey]:
+        """Members of an Aurora cluster affect each other and the cluster."""
+        cluster_name: str | None = key.name
+        if key.kind == "instance":
+            instance = self._describe(target, "instance", key.name)
+            cluster_name = instance.get("DBClusterIdentifier") if instance else None
+        cluster = self._describe(target, "cluster", cluster_name) if cluster_name else None
+        if cluster is None:
+            return []
+        keys = [ResourceKey("cluster", cluster["DBClusterIdentifier"])]
+        keys += [
+            ResourceKey("instance", m["DBInstanceIdentifier"])
+            for m in cluster.get("DBClusterMembers", ())
+        ]
+        return [k for k in keys if k != key]
+
     def _describe(self, target: Target, kind: str, name: str) -> dict[str, Any] | None:
         rds = self._clients.get("rds", target)
         try:

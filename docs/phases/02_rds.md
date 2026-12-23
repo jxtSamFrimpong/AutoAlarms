@@ -9,7 +9,7 @@
 ## Goals
 
 - [x] RDS service: discovery, engine-aware rules and unit conversion
-- [ ] Entry point: events, weekly refresh and config changes, through a queue
+- [x] Entry point: events, weekly refresh and config changes, through a queue
 - [ ] Teams and Slack messages when alarms fire, and run reports
 - [ ] Terraform module
 
@@ -26,7 +26,7 @@
 | Workstream | Name | Status |
 | --- | --- | --- |
 | [WS_06](../workstreams/ws06_rds_service.md) | RDS service: discovery, rules, conversion | ✅ Completed |
-| WS_07 | Entry point: triggers, queue, rechecks | ⬚ Not started |
+| [WS_07](../workstreams/ws07_triggers.md) | Entry point: triggers, queue, rechecks | ✅ Completed |
 | WS_08 | Notifications: Teams and Slack | ⬚ Not started |
 | WS_09 | Terraform module, tested against moto | ⬚ Not started |
 

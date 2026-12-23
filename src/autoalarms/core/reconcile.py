@@ -38,6 +38,12 @@ class Report:
     not_ready: list[ResourceKey] = field(default_factory=list)
     """Resources to check again shortly."""
     problems: list[str] = field(default_factory=list)
+    retry: bool = False
+    """True if a problem may go away by itself, such as a refused or failed cloud call."""
+
+    def failed(self, problem: str) -> None:
+        self.problems.append(problem)
+        self.retry = True
 
     @property
     def writes(self) -> int:
@@ -61,15 +67,15 @@ def reconcile(
     try:
         existing = {a.spec.name: a for a in store.list_alarms(target, scope)}
     except Exception as error:
-        report.problems.append(f"could not list alarms, so nothing was changed: {_brief(error)}")
+        report.failed(f"could not list alarms, so nothing was changed: {_brief(error)}")
         return report
     try:
         resources, complete = _find(service, target, only)
     except Exception as error:
-        report.problems.append(f"could not list resources, so nothing was changed: {_brief(error)}")
+        report.failed(f"could not list resources, so nothing was changed: {_brief(error)}")
         return report
     if not complete:
-        report.problems.append("the resource list was incomplete, so no alarm counts as obsolete")
+        report.failed("the resource list was incomplete, so no alarm counts as obsolete")
 
     settings = config.services.get(service.name, _OFF)
     desired: dict[str, AlarmSpec] = {}
@@ -84,7 +90,7 @@ def reconcile(
             report.problems += error.problems
             undecided.add(resource.key)
         except Exception as error:
-            report.problems.append(f"{resource.name}: {_brief(error)}")
+            report.failed(f"{resource.name}: {_brief(error)}")
             undecided.add(resource.key)
         else:
             desired.update({spec.name: spec for spec in specs})
@@ -144,7 +150,7 @@ def _write(
                 if not config.dry_run:
                     store.put(target, spec)
             except Exception as error:
-                report.problems.append(f"{name}: could not be written: {_brief(error)}")
+                report.failed(f"{name}: could not be written: {_brief(error)}")
             else:
                 (report.updated if current else report.created).append(name)
 
@@ -178,7 +184,7 @@ def _retire(
             store.delete(target, names)
     except Exception as error:
         report.obsolete += names
-        report.problems.append(f"obsolete alarms could not be deleted: {_brief(error)}")
+        report.failed(f"obsolete alarms could not be deleted: {_brief(error)}")
     else:
         report.deleted += names
 

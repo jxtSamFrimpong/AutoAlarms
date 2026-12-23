@@ -1,0 +1,23 @@
+{
+  "version": "0",
+  "id": "844e2571-85d4-695f-b930-0153b71dcb42",
+  "detail-type": "RDS DB Cluster Event",
+  "source": "aws.rds",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [
+    "arn:aws:rds:eu-west-1:123456789012:cluster:c"
+  ],
+  "detail": {
+    "EventCategories": [
+      "creation"
+    ],
+    "SourceType": "CLUSTER",
+    "SourceArn": "arn:aws:rds:eu-west-1:123456789012:cluster:c",
+    "Date": "2026-12-23T12:00:00.000Z",
+    "Message": "DB cluster created",
+    "SourceIdentifier": "c",
+    "EventID": "RDS-EVENT-0170"
+  }
+}

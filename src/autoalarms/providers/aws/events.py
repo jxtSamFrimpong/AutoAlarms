@@ -1,0 +1,61 @@
+"""Turn AWS events into jobs.
+
+Events only say where to look. What to do is always decided by comparing alarms with resources, so a
+missed, repeated or late event can never cause a wrong change.
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+from autoalarms.core.jobs import Job
+from autoalarms.core.models import ResourceKey, Target
+
+RDS_EVENT_IDS = frozenset(
+    {
+        "RDS-EVENT-0005",  # instance created
+        "RDS-EVENT-0003",  # instance deleted
+        "RDS-EVENT-0014",  # instance class changed
+        "RDS-EVENT-0017",  # storage changed
+        "RDS-EVENT-0218",  # storage changed by autoscaling
+        "RDS-EVENT-0092",  # parameter group changed
+        "RDS-EVENT-0170",  # cluster created
+        "RDS-EVENT-0171",  # cluster deleted
+    }
+)
+_RDS_KINDS = {"db": "instance", "cluster": "cluster"}
+
+
+def jobs_from(
+    event: Mapping[str, Any], account: str, regions: Sequence[str], services: Iterable[str]
+) -> list[Job]:
+    """The work an EventBridge event asks for. Empty if it does not concern us."""
+    source, kind = event.get("source"), event.get("detail-type")
+    detail = event.get("detail") or {}
+
+    refresh = source == "aws.events" and kind == "Scheduled Event"
+    config_changed = source == "aws.s3" and kind in ("Object Created", "Object Deleted")
+    if refresh or config_changed:
+        return [Job(s, Target(account, r)) for r in regions for s in services]
+
+    arns: list[str] = []
+    if source == "aws.rds" and detail.get("EventID") in RDS_EVENT_IDS:
+        arns = [detail.get("SourceArn", "")]
+    elif source == "aws.tag":
+        arns = list(event.get("resources", ()))
+    elif source == "aws.rds" and detail.get("eventName") in (
+        "AddTagsToResource",
+        "RemoveTagsFromResource",
+    ):
+        # The same news through CloudTrail. Tag events for RDS are not clearly documented.
+        arns = [(detail.get("requestParameters") or {}).get("resourceName", "")]
+    jobs = [_rds_job(arn) for arn in arns]
+    return [j for j in jobs if j and j.target.account == account and j.target.region in regions]
+
+
+def _rds_job(arn: str) -> Job | None:
+    # arn:aws:rds:eu-west-1:123456789012:db:orders
+    parts = arn.split(":", 6)
+    if len(parts) != 7 or parts[2] != "rds" or parts[5] not in _RDS_KINDS:
+        return None
+    key = ResourceKey(_RDS_KINDS[parts[5]], parts[6])
+    return Job("rds", Target(parts[4], parts[3]), key, follow=True)

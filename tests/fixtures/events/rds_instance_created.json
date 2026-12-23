@@ -1,0 +1,23 @@
+{
+  "version": "0",
+  "id": "844e2571-85d4-695f-b930-0153b71dcb42",
+  "detail-type": "RDS DB Instance Event",
+  "source": "aws.rds",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [
+    "arn:aws:rds:eu-west-1:123456789012:db:shop"
+  ],
+  "detail": {
+    "EventCategories": [
+      "creation"
+    ],
+    "SourceType": "DB_INSTANCE",
+    "SourceArn": "arn:aws:rds:eu-west-1:123456789012:db:shop",
+    "Date": "2026-12-23T12:00:00.000Z",
+    "Message": "DB instance created",
+    "SourceIdentifier": "shop",
+    "EventID": "RDS-EVENT-0005"
+  }
+}

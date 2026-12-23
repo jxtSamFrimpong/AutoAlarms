@@ -23,6 +23,7 @@ class FakeCloud:
         self.fail_put = set()  # alarm names
         self.complete = True
         self.creating = set()  # resource names
+        self.links = {}  # resource name -> related keys
 
     def _call(self, method, *details):
         self.calls.append((method, *details))
@@ -50,6 +51,10 @@ class FakeCloud:
     def get_resource(self, target, key):
         self._call("get_resource")
         return self.resources.get((target, key))
+
+    def related(self, target, key):
+        self._call("related")
+        return self.links.get(key.name, [])
 
     def rules(self, resource):
         if resource.name in self.creating:

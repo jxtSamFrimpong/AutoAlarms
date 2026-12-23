@@ -36,6 +36,9 @@ class Service(Protocol):
     def get_resource(self, target: Target, key: ResourceKey) -> Resource | None:
         """Return None only if the cloud confirms the resource does not exist."""
 
+    def related(self, target: Target, key: ResourceKey) -> Sequence[ResourceKey]:
+        """Other resources whose alarms may change when this one does. Empty if it is gone."""
+
     def rules(self, resource: Resource) -> Iterable[Rule]:
         """The built-in alarms that apply to this resource. May raise NotReady."""
 

@@ -118,6 +118,9 @@ New and changed alarms are written in both modes. To change nothing at all, use 
 `metrics`, `dimensions` and `tags` of the **alarm**, and work like the resource conditions above. Alarm names look
 like `autoalarms/rds/instance/orders-db/cpu/critical`.
 
+**Before you remove a region** from `regions`, remember that AutoAlarms stops looking there, so existing alarms stay
+behind. Exclude that region with `select.exclude` in `delete` mode first.
+
 AutoAlarms never touches alarms it did not create, with or without a skip rule.
 
 ## Notifications

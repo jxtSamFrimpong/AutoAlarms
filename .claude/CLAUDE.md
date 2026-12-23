@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 02: the RDS service works in moto (WS_06). Next: triggers (WS_07).**
+> **Status**: 🔄 **Phase 02: events create, update and delete RDS alarms in moto (WS_07). Next: messages (WS_08).**
 
 ---
 
@@ -99,10 +99,10 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What was completed**:
 
-- **Reset, harness and design**: old code on `dev/legacy` and `dev/company-neutral`; design locked.
 - **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
   tested without an AWS account.
-- **WS_06**: the RDS service, with 22 engine-aware alarms, on `dev/ws06-rds`.
+- **WS_06**: the RDS service, with 22 engine-aware alarms.
+- **WS_07**: queue-driven Lambda for events, refresh and config changes, on `dev/ws07-triggers`.
 
 **What is being worked on**:
 
@@ -114,9 +114,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. WS_07: entry point for events, refresh and config changes (`docs/phases/02_rds.md`).
-2. WS_08: Teams and Slack.
-3. WS_09: Terraform module.
+1. WS_08: Teams and Slack messages (`docs/phases/02_rds.md`).
+2. WS_09: Terraform module.
 
 **Resolved decisions**:
 

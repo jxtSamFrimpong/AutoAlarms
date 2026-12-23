@@ -1,0 +1,23 @@
+{
+  "version": "0",
+  "id": "844e2571-85d4-695f-b930-0153b71dcb42",
+  "detail-type": "Object Created",
+  "source": "aws.s3",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [
+    "arn:aws:s3:::config"
+  ],
+  "detail": {
+    "version": "0",
+    "bucket": {
+      "name": "config"
+    },
+    "object": {
+      "key": "rds.yaml",
+      "size": 5
+    },
+    "reason": "PutObject"
+  }
+}
