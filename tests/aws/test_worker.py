@@ -11,6 +11,8 @@ from conftest import HOME
 
 from autoalarms.core.jobs import MAX_CHECKS, Job
 from autoalarms.core.models import ResourceKey, Target
+from autoalarms.notify import channels
+from autoalarms.notify.message import Delivery, Message, Tone
 from autoalarms.providers.aws import worker
 from autoalarms.providers.aws.services.rds import Rds
 
@@ -35,10 +37,15 @@ class Deployment:
         )
         self.configure()
 
-    def configure(self, top="", rds="version: 1\nenabled: true\n", regions="eu-west-1"):
+    def configure(
+        self,
+        top="",
+        rds="version: 1\nenabled: true\n",
+        regions="eu-west-1",
+        mode="reconcile: { obsolete_alarms: delete }\n",
+    ):
         files = {
-            "autoalarms.yaml": f"version: 1\nregions: [{regions}]\n"
-            f"reconcile: {{ obsolete_alarms: delete }}\n{top}",
+            "autoalarms.yaml": f"version: 1\nregions: [{regions}]\n{mode}{top}",
             "rds.yaml": rds,
             "README.md": "ignored",
         }
@@ -47,7 +54,7 @@ class Deployment:
 
     def send(self, *messages):
         for m in messages:
-            body = m.dump() if isinstance(m, Job) else (EVENTS / f"{m}.json").read_text()
+            body = (EVENTS / f"{m}.json").read_text() if isinstance(m, str) else m.dump()
             self.sqs.send_message(QueueUrl=self.queue, MessageBody=body)
         return self
 
@@ -157,6 +164,90 @@ def test_refused_config_changes_nothing_and_is_not_retried(app, caplog):
     assert app.send("schedule").invoke() == (1, 0)
     assert "did you mean 'cpu'" in caplog.text
     assert app.alarms() == set()
+
+
+CHANNELS = """
+channels:
+  ops: { type: slack, webhook: "ssm:/autoalarms/slack" }
+  phone: { type: telegram, bot_token: "secretsmanager:telegram", chat_id: "42" }
+notify: { critical: [ops, phone], warning: [ops] }
+"""
+
+
+@pytest.fixture
+def chat(app, aws, monkeypatch):
+    """Two channels with stored secrets. Collects (URL, payload) of what is posted."""
+    aws.client("ssm", region_name=HOME.region).put_parameter(
+        Name="/autoalarms/slack", Value="https://example.com/SLACK", Type="SecureString"
+    )
+    aws.client("secretsmanager", region_name=HOME.region).create_secret(
+        Name="telegram", SecretString="TOKEN"
+    )
+    app.configure(CHANNELS)
+    posted = []
+    monkeypatch.setattr(channels, "post", lambda url, payload: posted.append((url, payload)))
+    return posted
+
+
+def test_fired_alarm_reaches_every_channel_for_its_severity(app, chat):
+    app.send("alarm_fired").drain()
+    assert {url for url, _ in chat} == {
+        "https://example.com/SLACK",
+        "https://api.telegram.org/botTOKEN/sendMessage",
+    }
+
+
+def test_one_failing_channel_does_not_repeat_the_other(app, chat, monkeypatch):
+    def post(url, payload):
+        if "telegram" in url:
+            raise channels.DeliveryError("the service answered 503", temporary=True)
+        chat.append(url)
+
+    monkeypatch.setattr(channels, "post", post)
+    app.send("alarm_fired")
+    assert app.invoke() == (1, 0)
+    assert app.invoke() == (2, 1)
+    assert chat == ["https://example.com/SLACK"]
+
+
+def test_wrong_webhook_is_logged_without_the_secret_and_not_retried(app, chat, monkeypatch, caplog):
+    def post(url, payload):
+        raise channels.DeliveryError("the service answered 404", temporary=False)
+
+    monkeypatch.setattr(channels, "post", post)
+    app.send("alarm_fired").drain()
+    assert "channel ops: the service answered 404" in caplog.text
+    assert "SLACK" not in caplog.text
+    assert "TOKEN" not in caplog.text
+
+
+def test_obsolete_alarms_are_reported_to_the_warning_channels(app, chat):
+    app.create("shop")
+    app.send("rds_instance_created").drain()
+    assert chat == []
+    text = CHANNELS + "reconcile: { obsolete_alarms: report }\n"
+    app.configure(text, mode="")
+    app.rds.delete_db_instance(DBInstanceIdentifier="shop", SkipFinalSnapshot=True)
+    app.send("rds_instance_created").drain()
+    [(url, payload)] = chat
+    assert url == "https://example.com/SLACK"
+    assert "Obsolete alarms, left in place (10)" in str(payload)
+    assert app.alarms() == {"shop"}
+
+
+def test_messages_without_a_destination_are_dropped(app, chat, caplog):
+    app.send(Delivery("gone", Message("t", Tone.GOOD))).drain()
+    assert "channel gone, which is gone" in caplog.text
+    app.s3.delete_object(Bucket=BUCKET, Key="rds.yaml")
+    app.send("alarm_fired").drain()
+    app.send(muted()).drain()
+    assert chat == []
+
+
+def muted():
+    event = json.loads((EVENTS / "alarm_fired.json").read_text())
+    event["detail"]["muteDetail"] = {"mutedByArn": "arn"}
+    return SimpleNamespace(dump=lambda: json.dumps(event))
 
 
 def refuse(operation, monkeypatch, code="Throttling"):

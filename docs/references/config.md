@@ -126,7 +126,12 @@ AutoAlarms never touches alarms it did not create, with or without a skip rule.
 ## Notifications
 
 `notify` maps each severity to channel names. A service file replaces the global list for the severities it
-names. Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), never the secret.
+names. You are told when an alarm fires and when it recovers. Alarms muted in CloudWatch stay quiet.
+
+`notify.reports` chooses who hears about AutoAlarms' own work: obsolete and deleted alarms, and problems. Without
+it, reports go to the `warning` channels. Runs with nothing to say send nothing.
+
+Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), never the secret.
 
 ## Checked when the config loads
 

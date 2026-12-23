@@ -16,14 +16,20 @@ from autoalarms.core.jobs import Job
 from autoalarms.core.models import Target
 from autoalarms.core.ports import Service
 from autoalarms.core.reconcile import Report, reconcile
+from autoalarms.notify import channels
+from autoalarms.notify import message as messages
+from autoalarms.notify.message import Delivery, Message
 from autoalarms.providers.aws.alarms import CloudWatchAlarms
 from autoalarms.providers.aws.clients import Clients
 from autoalarms.providers.aws.events import jobs_from
+from autoalarms.providers.aws.messages import about_alarm, about_run
+from autoalarms.providers.aws.secrets import read_secret
 from autoalarms.providers.aws.services.rds import Rds
 
 logger = logging.getLogger(__name__)
 
 SERVICES: Mapping[str, Callable[[Clients], Service]] = {"rds": Rds}
+_SECRETS = {"webhook", "bot_token"}
 _BATCH = 10
 """Most messages SQS accepts in one call."""
 
@@ -49,6 +55,13 @@ class Worker:
         if job:
             self._run(job, config)
             return
+        delivery = messages.load(message)
+        if delivery:
+            self._deliver(delivery, config)
+            return
+        if message.get("source") == "aws.cloudwatch":
+            self._announce(message, config)
+            return
         found = jobs_from(message, self._home.account, config.regions, SERVICES)
         if not found:
             logger.info("ignored event: %s %s", message.get("source"), message.get("detail-type"))
@@ -64,7 +77,7 @@ class Worker:
         if report.retry:
             raise TryAgain("; ".join(report.problems))
 
-        next_jobs = []
+        next_jobs: list[tuple[Job | Delivery, int]] = []
         for key in report.not_ready:
             again = job.check_again(key)
             if again:
@@ -74,18 +87,46 @@ class Worker:
         if job.follow and job.only:
             related = service.related(job.target, job.only)
             next_jobs += [(Job(job.service, job.target, key), 0) for key in related]
+        about = about_run(job, report)
+        settings = config.services.get(job.service)
+        if about and settings:
+            next_jobs += _addressed(settings.reports, about)
         self._send(next_jobs)
 
-    def _send(self, work: Sequence[tuple[Job, int]]) -> None:
+    def _announce(self, event: Mapping[str, Any], config: Config) -> None:
+        about = about_alarm(event, config.alarm_prefix)
+        if about is None:
+            return
+        service, severity, message = about
+        settings = config.services.get(service)
+        self._send(_addressed(settings.notify.get(severity, ()) if settings else (), message))
+
+    def _deliver(self, delivery: Delivery, config: Config) -> None:
+        channel = config.channels.get(delivery.channel)
+        if channel is None:
+            logger.warning("dropped a message for channel %s, which is gone", delivery.channel)
+            return
+        settings = {
+            name: read_secret(self._clients, self._home, value) if name in _SECRETS else value
+            for name, value in channel.items()
+        }
+        try:
+            channels.send(channel["type"], settings, delivery.message)
+        except channels.DeliveryError as error:
+            if error.temporary:
+                raise TryAgain(f"channel {delivery.channel}: {error}") from None
+            logger.error("channel %s: %s; check its webhook or token", delivery.channel, error)
+
+    def _send(self, work: Sequence[tuple[Job | Delivery, int]]) -> None:
         sqs = self._clients.get("sqs", self._home)
         for start in range(0, len(work), _BATCH):
             entries = [
-                {"Id": str(i), "MessageBody": job.dump(), "DelaySeconds": delay}
-                for i, (job, delay) in enumerate(work[start : start + _BATCH])
+                {"Id": str(i), "MessageBody": item.dump(), "DelaySeconds": delay}
+                for i, (item, delay) in enumerate(work[start : start + _BATCH])
             ]
             reply = sqs.send_message_batch(QueueUrl=self._queue, Entries=entries)
             if reply.get("Failed"):
-                raise TryAgain(f"{len(reply['Failed'])} jobs could not be queued")
+                raise TryAgain(f"{len(reply['Failed'])} messages could not be queued")
 
     def load_config(self) -> Config:
         """Read every YAML file directly under the prefix."""
@@ -103,6 +144,10 @@ class Worker:
                 if key.endswith((".yaml", ".yml"))
             }
         )
+
+
+def _addressed(names: Sequence[str], message: Message) -> list[tuple[Job | Delivery, int]]:
+    return [(Delivery(name, message), 0) for name in names]
 
 
 def _log(job: Job, report: Report) -> None:

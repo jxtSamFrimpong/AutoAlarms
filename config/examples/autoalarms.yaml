@@ -32,3 +32,5 @@ channels:
 notify:
   critical: [ops-teams, oncall-telegram]
   warning: [dev-slack]
+  # Obsolete alarms, deletions and problems. Defaults to the warning channels.
+  reports: [ops-teams]

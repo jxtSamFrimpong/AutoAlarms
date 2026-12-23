@@ -535,6 +535,15 @@
           },
           "uniqueItems": true,
           "description": "Channel names."
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names for reports about AutoAlarms' own work. Defaults to the warning channels."
         }
       },
       "minProperties": 1

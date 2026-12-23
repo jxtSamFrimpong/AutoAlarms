@@ -48,6 +48,7 @@ class ServiceConfig:
     custom_alarms: Mapping[str, Any] = field(default_factory=dict)
     overrides: Sequence[Mapping[str, Any]] = ()
     notify: Mapping[Severity, Sequence[str]] = field(default_factory=dict)
+    reports: Sequence[str] = ()
 
 
 @dataclass(frozen=True)
@@ -201,6 +202,14 @@ def _cross_check(documents: Mapping[str, tuple[str, Any]]) -> Iterator[str]:
                     )
 
 
+def _routing(notify: Mapping[str, Sequence[str]]) -> dict[str, Any]:
+    routes = {s: notify[s] for s in Severity if s in notify}
+    return {
+        "notify": routes,
+        "reports": notify.get("reports", routes.get(Severity.WARNING, ())),
+    }
+
+
 def _built_in_ids(service: str) -> set[str]:
     schema = json.loads(_schema(service).read_text())
     return set(schema["$defs"]["rules"]["properties"])
@@ -232,7 +241,7 @@ def _build(documents: dict[str, Any]) -> Config:
                 alarms=doc.get("alarms", {}),
                 custom_alarms=doc.get("custom_alarms", {}),
                 overrides=doc.get("overrides", ()),
-                notify={Severity(s): c for s, c in {**routes, **doc.get("notify", {})}.items()},
+                **_routing({**routes, **doc.get("notify", {})}),
             )
             for name, doc in documents.items()
         },

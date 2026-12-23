@@ -31,6 +31,7 @@ def test_full_example_loads_from_a_directory(tmp_path):
     (tmp_path / "notes.txt").write_text("ignored")
     rds = load_directory(tmp_path).services["rds"]
     assert rds.notify[Severity.WARNING] == ["ops-teams"]  # replaced by the service
+    assert rds.reports == ["ops-teams"]
     assert rds.notify[Severity.CRITICAL] == ["ops-teams", "oncall-telegram"]  # kept from global
 
 
@@ -63,6 +64,12 @@ def test_full_example_loads_from_a_directory(tmp_path):
 )
 def test_problems_name_the_file_and_field(rds, expected):
     assert problems(autoalarms=GLOBAL, rds=RDS + rds + "\n") == [f"rds.yaml: {expected}"]
+
+
+def test_reports_can_go_somewhere_else():
+    top = GLOBAL + "channels: { a: { type: slack, webhook: 'ssm:/a' } }\nnotify: { reports: [a] }\n"
+    rds = parse({"autoalarms.yaml": top, "rds.yaml": RDS}).services["rds"]
+    assert (rds.reports, dict(rds.notify)) == (["a"], {})
 
 
 def test_global_limits():

@@ -41,7 +41,7 @@ The queue absorbs bursts, retries failures, and delays a recheck when a resource
 ```
 src/autoalarms/
   core/        reconcile, config, selectors, models
-  notify/      teams, slack, discord, telegram
+  notify/      messages and the channels that carry them
   providers/
     aws/       events, cloudwatch, services/{rds,msk,...}
     gcp/ azure/      (later)

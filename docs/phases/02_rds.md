@@ -10,7 +10,7 @@
 
 - [x] RDS service: discovery, engine-aware rules and unit conversion
 - [x] Entry point: events, weekly refresh and config changes, through a queue
-- [ ] Teams and Slack messages when alarms fire, and run reports
+- [x] Teams and Slack messages when alarms fire, and run reports
 - [ ] Terraform module
 
 ## Assumptions This Phase Rests On
@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | [WS_06](../workstreams/ws06_rds_service.md) | RDS service: discovery, rules, conversion | ✅ Completed |
 | [WS_07](../workstreams/ws07_triggers.md) | Entry point: triggers, queue, rechecks | ✅ Completed |
-| WS_08 | Notifications: Teams and Slack | ⬚ Not started |
+| [WS_08](../workstreams/ws08_messages.md) | Messages: Teams, Slack, Discord and Telegram | ✅ Completed |
 | WS_09 | Terraform module, tested against moto | ⬚ Not started |
 
 ## Success Criteria
