@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 02 built and deployable (WS_09). Next: the first real deployment, by the user.**
+> **Status**: 🔄 **Phase 03: MSK built (WS_10). Still waiting for the first real deployment, by the user.**
 
 ---
 
@@ -14,7 +14,7 @@ AWS first, then GCP and Azure.
 - **`docs/references/vision.md`**: what we are building and why.
 - **`docs/references/design.md`**: architecture, the **source of truth**. Read it before any design choice.
 - **`docs/references/config.md`**: the configuration format users write.
-- **`docs/references/alarms_rds.md`**: RDS metrics, thresholds, sources and engine caveats.
+- **`docs/references/alarms_rds.md`** and **`alarms_msk.md`**: metrics, thresholds, sources and caveats.
 - **`docs/references/legacy.md`**: what the old code did, and the bugs we must not repeat.
 - **`docs/README.md`**: how planning works here (phase → workstream → task).
 
@@ -103,8 +103,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 - **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
   tested without an AWS account.
-- **WS_06 to WS_08**: the RDS service with 22 engine-aware alarms, the queue-driven Lambda, and chat messages.
-- **WS_09**: Terraform module, deployment test and release workflow.
+- **Phase 02 (WS_06 to WS_09)**: RDS end to end, with chat messages and a Terraform module. Not yet run on real AWS.
+- **WS_10**: MSK, on `dev/ws10-msk`.
 
 **What is being worked on**:
 
@@ -117,7 +117,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What is next**:
 
 1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. Phase 03: MSK, ElastiCache, OpenSearch and EC2.
+2. WS_11: ElastiCache, then OpenSearch and EC2 (`docs/phases/03_more_services.md`).
 
 **Resolved decisions**:
 

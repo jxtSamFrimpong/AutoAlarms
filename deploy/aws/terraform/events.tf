@@ -15,9 +15,21 @@ locals {
         "RDS-EVENT-0218", # storage changed by autoscaling
       ] }
     }
-    rds-tags = {
-      source    = ["aws.tag"]
-      resources = [{ prefix = "arn:${local.partition}:rds:" }]
+    msk = {
+      source      = ["aws.kafka", "aws.kafka-cluster"]
+      detail-type = ["AWS API Call via CloudTrail"]
+      detail = { eventName = [
+        "CreateCluster", "CreateClusterV2", "DeleteCluster",
+        "UpdateBrokerCount", "UpdateBrokerType", "UpdateMonitoring", "UpdateSecurity",
+        "TagResource", "UntagResource",
+      ] }
+    }
+    tags = {
+      source = ["aws.tag"]
+      resources = [
+        { prefix = "arn:${local.partition}:kafka:" },
+        { prefix = "arn:${local.partition}:rds:" },
+      ]
     }
     rds-tags-cloudtrail = {
       source      = ["aws.rds"]

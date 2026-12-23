@@ -50,7 +50,7 @@ docs/
 | ----- | ----------------------------------------------------------------- | ----------- |
 | 01    | [Foundation](phases/01_foundation.md): design, config, core engine | ✅          |
 | 02    | [RDS end to end](phases/02_rds.md), with chat messages             | 🔄           |
-| 03    | Remaining AWS services                                            | ⬚           |
+| 03    | [More AWS services](phases/03_more_services.md): MSK, ElastiCache, OpenSearch, EC2 | 🔄 |
 | 04    | Dashboards per kind of resource                                   | ⬚           |
 | 05    | Hardening, docs and v1.0                                          | ⬚           |
 | 06    | Second cloud (GCP or Azure)                                       | ⬚           |

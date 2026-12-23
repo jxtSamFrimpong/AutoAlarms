@@ -44,6 +44,8 @@ resource "aws_iam_role_policy" "function" {
         Action = [
           "cloudwatch:DescribeAlarms",
           "ec2:DescribeInstanceTypes",
+          "kafka:ListClustersV2",
+          "kafka:ListNodes",
           "rds:DescribeDBClusters",
           "rds:DescribeDBInstances",
           "rds:DescribeDBParameters",

@@ -22,6 +22,13 @@ RDS_EVENT_IDS = frozenset(
         "RDS-EVENT-0171",  # cluster deleted
     }
 )
+MSK_CALLS = frozenset(
+    {
+        *("CreateCluster", "CreateClusterV2", "DeleteCluster"),
+        *("UpdateBrokerCount", "UpdateBrokerType", "UpdateMonitoring", "UpdateSecurity"),
+        *("TagResource", "UntagResource"),
+    }
+)
 _RDS_KINDS = {"db": "instance", "cluster": "cluster"}
 
 
@@ -37,6 +44,10 @@ def jobs_from(
     if refresh or config_changed:
         return [Job(s, Target(account, r)) for r in regions for s in services]
 
+    msk_call = source in ("aws.kafka", "aws.kafka-cluster") and detail.get("eventName") in MSK_CALLS
+    if msk_call and not detail.get("errorCode"):
+        return _known([Job("msk", _origin(event))], account, regions)
+
     arns: list[str] = []
     if source == "aws.rds" and detail.get("EventID") in RDS_EVENT_IDS:
         arns = [detail.get("SourceArn", "")]
@@ -48,13 +59,25 @@ def jobs_from(
     ):
         # The same news through CloudTrail. Tag events for RDS are not clearly documented.
         arns = [(detail.get("requestParameters") or {}).get("resourceName", "")]
-    jobs = [_rds_job(arn) for arn in arns]
+    return _known([_job(arn) for arn in arns], account, regions)
+
+
+def _known(jobs: Iterable[Job | None], account: str, regions: Sequence[str]) -> list[Job]:
     return [j for j in jobs if j and j.target.account == account and j.target.region in regions]
 
 
-def _rds_job(arn: str) -> Job | None:
+def _origin(event: Mapping[str, Any]) -> Target:
+    detail = event["detail"]
+    account = detail.get("recipientAccountId") or event.get("account", "")
+    return Target(account, detail.get("awsRegion") or event.get("region", ""))
+
+
+def _job(arn: str) -> Job | None:
     # arn:aws:rds:eu-west-1:123456789012:db:orders
+    # arn:aws:kafka:eu-west-1:123456789012:cluster/orders/0f1e...
     parts = arn.split(":", 6)
+    if len(parts) == 6 and parts[2] == "kafka" and parts[5].startswith("cluster/"):
+        return Job("msk", Target(parts[4], parts[3]))
     if len(parts) != 7 or parts[2] != "rds" or parts[5] not in _RDS_KINDS:
         return None
     key = ResourceKey(_RDS_KINDS[parts[5]], parts[6])

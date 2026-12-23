@@ -23,6 +23,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 | `name` | Resource name | `["payments-*"]` |
 | `tags` | Tag values; `["*"]` means any value | `{ env: [prod, staging] }` |
 | `engine` | Database engine (RDS only) | `[postgres]` |
+| `broker_type` | `standard`, `express` or `serverless` (MSK only) | `[standard]` |
 | `regions` | Region | `[eu-west-1]` |
 
 1. Within one entry, **every** condition must match. Within one condition, **any** listed value may match.
@@ -32,6 +33,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 5. Patterns use `*` and `?`. Matching is case-sensitive, like AWS tags.
 6. When a resource stops matching, its alarms become obsolete (see below).
 7. For Aurora, a cluster and its instances are matched separately.
+8. For MSK, a cluster's name and tags also match its brokers. Name one broker as `orders/1`.
 
 ## Choosing alarms
 
@@ -86,6 +88,28 @@ seconds-versus-milliseconds bug. Sources and engine rules are in [alarms_rds.md]
 | `undo_history_length` | count | 1,000,000 |  |
 | `blocked_transactions` | percent of active transactions | 5 |  |
 | `aurora_replica_lag` | milliseconds | 1,000 |  |
+
+### MSK alarms
+
+| Alarm | Unit | Default | On each |
+| --- | --- | --- | --- |
+| `offline_partitions` | count | 1 | cluster |
+| `cpu` | percent | 60 | broker |
+| `partitions` | percent of AWS's recommendation | 100 | broker |
+| `under_min_isr` | count | 1 | broker |
+| `disk_used` | percent | 80 | broker |
+| `heap_memory` | percent | 60 | broker |
+| `cpu_credits` | credits | 100 | broker |
+| `request_handler_idle` | percent | 30 | broker |
+| `network_processor_idle` | percent | 30 | broker |
+| `file_descriptors` | percent | 80 | broker |
+| `memory_mapped_files` | percent | 80 | broker |
+| `iam_connections` | percent of the limit | 80 | broker |
+| `iam_connection_rate` | percent of the limit | 80 | broker |
+
+Some of these apply only to certain clusters. Sources and conditions are in [alarms_msk.md](alarms_msk.md).
+
+### All services
 
 `warning` stays off until it says `enabled: true`, and needs a threshold unless the table suggests one.
 Changing only `evaluation_periods` makes every datapoint in the new window count. `custom_alarms` use CloudWatch's own unit

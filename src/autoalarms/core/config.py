@@ -210,9 +210,17 @@ def _routing(notify: Mapping[str, Sequence[str]]) -> dict[str, Any]:
     }
 
 
+def _definitions(service: str) -> dict[str, Any]:
+    definitions: dict[str, Any] = json.loads(_schema(service).read_text())["$defs"]
+    return definitions
+
+
 def _built_in_ids(service: str) -> set[str]:
-    schema = json.loads(_schema(service).read_text())
-    return set(schema["$defs"]["rules"]["properties"])
+    return set(_definitions(service)["rules"]["properties"])
+
+
+def _default_level(service: str) -> str:
+    return str(_definitions(service)["custom"]["properties"]["level"]["default"])
 
 
 def _schema(name: str) -> Traversable:
@@ -239,7 +247,10 @@ def _build(documents: dict[str, Any]) -> Config:
                 include=doc.get("select", {}).get("include", ()),
                 exclude=doc.get("select", {}).get("exclude", ()),
                 alarms=doc.get("alarms", {}),
-                custom_alarms=doc.get("custom_alarms", {}),
+                custom_alarms={
+                    alarm: {"level": _default_level(name), **settings}
+                    for alarm, settings in doc.get("custom_alarms", {}).items()
+                },
                 overrides=doc.get("overrides", ()),
                 **_routing({**routes, **doc.get("notify", {})}),
             )

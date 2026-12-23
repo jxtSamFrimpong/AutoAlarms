@@ -12,7 +12,6 @@ logger = logging.getLogger(__name__)
 
 _CUSTOM_DEFAULTS = {
     "enabled": True,
-    "level": "instance",
     "period": 60,
     "evaluation_periods": 5,
     "datapoints_to_alarm": 5,

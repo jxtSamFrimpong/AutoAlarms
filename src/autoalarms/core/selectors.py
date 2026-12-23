@@ -22,7 +22,7 @@ def matches(match: Match, resource: Resource) -> bool:
     """True if the resource meets every condition in one match entry."""
     for condition, wanted in match.items():
         if condition == "name":
-            met = _any_pattern(resource.name, wanted)
+            met = any(_any_pattern(n, wanted) for n in (resource.name, resource.parent) if n)
         elif condition == "regions":
             met = resource.target.region in wanted
         elif condition == "tags":

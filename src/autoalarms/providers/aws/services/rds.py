@@ -1,6 +1,5 @@
 """Watch RDS and Aurora."""
 
-import logging
 import math
 import re
 from collections.abc import Mapping
@@ -12,9 +11,8 @@ from botocore.exceptions import ClientError
 from autoalarms.core.models import AlarmSettings, AlarmSpec, Resource, ResourceKey, Rule, Target
 from autoalarms.core.ports import Listing, NotReady
 from autoalarms.providers.aws.clients import Clients
+from autoalarms.providers.aws.services.definitions import built_in, custom, rules_for
 from autoalarms.providers.aws.services.rds_rules import BY_ID, DEFINITIONS, GIB, Facts
-
-logger = logging.getLogger(__name__)
 
 ENGINES = ("postgres", "mysql", "mariadb", "sqlserver", "oracle", "db2")
 SERVERLESS = "db.serverless"
@@ -118,69 +116,15 @@ class Rds:
     # Choosing alarms
 
     def rules(self, resource: Resource) -> list[Rule]:
-        facts = self._facts_for(resource)
-        rules = []
-        for definition in DEFINITIONS:
-            if not definition.applies(facts):
-                continue
-            if definition.scale(facts) is None:
-                logger.warning("%s: no limit known, so no %s alarm", resource.name, definition.id)
-                continue
-            rules.append(
-                Rule(
-                    id=definition.id,
-                    threshold=definition.default(facts)[0],
-                    fires_when_low=definition.comparison.startswith("<"),
-                    suggested_warning=definition.warning,
-                    evaluation_periods=definition.points,
-                    datapoints_to_alarm=definition.points,
-                )
-            )
-        return rules
+        return rules_for(DEFINITIONS, self._facts_for(resource), resource.name)
 
     def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
         own = "DBClusterIdentifier" if resource.kind == "cluster" else "DBInstanceIdentifier"
         dimensions = {own: resource.name}
         if settings.custom:
-            custom = settings.custom
-            return AlarmSpec(
-                name=name,
-                resource=resource.key,
-                metric=custom.metric,
-                namespace="AWS/RDS",
-                dimensions={**custom.dimensions, **dimensions},
-                statistic=custom.statistic,
-                comparison=custom.comparison,
-                threshold=settings.threshold,
-                period=settings.period,
-                evaluation_periods=settings.evaluation_periods,
-                datapoints_to_alarm=settings.datapoints_to_alarm,
-                when_missing=custom.when_missing,
-                severity=settings.severity,
-                description=f"Custom alarm {settings.rule_id} on {resource.name}.",
-            )
-        definition = BY_ID[settings.rule_id]
-        facts = self._facts_for(resource)
-        default, source = definition.default(facts)
-        origin = source if settings.threshold == default else "from your configuration"
-        return AlarmSpec(
-            name=name,
-            resource=resource.key,
-            metric=definition.metric,
-            namespace="AWS/RDS",
-            dimensions={**dimensions, **definition.dimensions},
-            statistic=definition.statistic,
-            comparison=definition.comparison,
-            threshold=settings.threshold * (definition.scale(facts) or 1),
-            period=settings.period,
-            evaluation_periods=settings.evaluation_periods,
-            datapoints_to_alarm=settings.datapoints_to_alarm,
-            when_missing="missing",
-            severity=settings.severity,
-            description=f"{resource.name}: {definition.summary} Threshold: {origin}.",
-            expression=definition.expression,
-            inputs=definition.inputs,
-        )
+            return custom(settings, resource, name, "AWS/RDS", dimensions)
+        definition, facts = BY_ID[settings.rule_id], self._facts_for(resource)
+        return built_in(definition, facts, settings, resource, name, "AWS/RDS", dimensions)
 
     # Working out limits
 

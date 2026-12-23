@@ -1,0 +1,23 @@
+{
+  "version": "0",
+  "id": "844e2571-85d4-695f-b930-0153b71dcb42",
+  "detail-type": "Tag Change on Resource",
+  "source": "aws.tag",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [
+    "arn:aws:kafka:eu-west-1:123456789012:cluster/orders/0f1e2d3c-1111-2222-3333-444455556666-1"
+  ],
+  "detail": {
+    "changed-tag-keys": [
+      "env"
+    ],
+    "tags": {
+      "env": "prod"
+    },
+    "service": "kafka",
+    "resource-type": "cluster",
+    "version": 3
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version": "0",
+  "id": "1",
+  "detail-type": "AWS API Call via CloudTrail",
+  "source": "aws.kafka",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [],
+  "detail": {
+    "eventSource": "kafka.amazonaws.com",
+    "eventName": "CreateClusterV2",
+    "awsRegion": "eu-west-1",
+    "recipientAccountId": "123456789012",
+    "requestParameters": {
+      "clusterName": "orders"
+    },
+    "responseElements": {
+      "clusterArn": "arn:aws:kafka:eu-west-1:123456789012:cluster/orders/0f1e2d3c-1111-2222-3333-444455556666-1",
+      "clusterName": "orders",
+      "state": "CREATING"
+    }
+  }
+}

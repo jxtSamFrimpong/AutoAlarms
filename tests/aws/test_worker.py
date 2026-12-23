@@ -8,12 +8,14 @@ from types import SimpleNamespace
 import pytest
 from botocore.exceptions import ClientError
 from conftest import HOME
+from kafka_fake import Kafka
 
 from autoalarms.core.jobs import MAX_CHECKS, Job
 from autoalarms.core.models import ResourceKey, Target
 from autoalarms.notify import channels
 from autoalarms.notify.message import Delivery, Message, Tone
 from autoalarms.providers.aws import worker
+from autoalarms.providers.aws.clients import Clients
 from autoalarms.providers.aws.services.rds import Rds
 
 EVENTS = Path(__file__).parents[1] / "fixtures/events"
@@ -156,6 +158,26 @@ def test_event_for_a_cluster_reaches_its_instances(app):
     app.create("one", "aurora-mysql", DBClusterIdentifier="c")
     app.send("rds_cluster_created").drain()
     assert app.alarms() == {"c", "one"}
+
+
+def test_msk_event_waits_until_the_cluster_is_ready(app, aws, monkeypatch):
+    kafka = Kafka(aws)
+    monkeypatch.setattr(worker, "Clients", lambda account: Clients(account, aws))
+    app.s3.put_object(Bucket=BUCKET, Key="msk.yaml", Body=b"version: 1\nenabled: true\n")
+    kafka.create()
+    kafka.states["orders"] = "CREATING"
+    waits = []
+    send = worker.Worker._send
+
+    def without_waiting(self, work):
+        waits.extend(delay for _, delay in work)
+        kafka.states["orders"] = "CREATING" if len(waits) < 4 else "ACTIVE"
+        send(self, [(item, 0) for item, _ in work])
+
+    monkeypatch.setattr(worker.Worker, "_send", without_waiting)
+    app.send("msk_cluster_created").drain()
+    assert waits[:4] == [0, 60, 120, 240]
+    assert app.alarms() == {"orders"}
 
 
 def test_refused_config_changes_nothing_and_is_not_retried(app, caplog):
@@ -305,7 +327,7 @@ def test_database_that_is_not_ready_is_checked_later(app, monkeypatch, caplog):
     monkeypatch.setattr(worker.Worker, "_send", lambda self, w: sent.extend(w) or send(self, w))
     key = ResourceKey("instance", "shop")
     app.send(Job("rds", HOME, key)).invoke()
-    assert sent == [(Job("rds", HOME, key, checks=1), 60)]
+    assert sent == [(Job("rds", HOME, key, checks=1), 60)]  # and no report yet
 
     sent.clear()
     app.send(Job("rds", HOME, key, checks=MAX_CHECKS)).invoke()

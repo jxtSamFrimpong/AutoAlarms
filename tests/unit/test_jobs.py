@@ -20,11 +20,11 @@ def test_other_messages_are_not_jobs(message):
 
 
 def test_checks_wait_longer_each_time_and_then_stop():
-    job, delays = Job("rds", HOME, follow=True), []
-    while again := job.check_again(KEY):
+    job, delays = Job("rds", HOME, KEY, follow=True), []
+    while again := job.check_again():
         job, delay = again
         delays.append(delay)
     assert len(delays) == MAX_CHECKS
     assert delays == sorted(delays)
     assert max(delays) == 900  # the most SQS allows
-    assert (job.only, job.follow) == (KEY, False)
+    assert (job.only, job.follow) == (KEY, True)  # the whole job is repeated

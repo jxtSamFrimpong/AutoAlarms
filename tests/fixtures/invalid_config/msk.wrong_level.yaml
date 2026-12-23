@@ -1,0 +1,4 @@
+version: 1
+enabled: true
+custom_alarms:
+  lag: { metric: M, level: instance, statistic: Sum, comparison: ">", threshold: 1 }

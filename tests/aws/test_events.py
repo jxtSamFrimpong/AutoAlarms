@@ -28,12 +28,20 @@ def jobs(name, account=ACCOUNT, regions=("eu-west-1", "us-east-1")):
         ("tag_change", SHOP),
         ("tag_change_ec2", []),
         ("tags_added_via_cloudtrail", SHOP),
+        ("msk_cluster_created", [Job("msk", HOME)]),
+        ("tag_change_msk", [Job("msk", HOME)]),
         ("schedule", ALL),
         ("config_uploaded", ALL),
     ],
 )
 def test_events_become_jobs(event, expected):
     assert jobs(event) == expected
+
+
+def test_a_refused_msk_call_is_ignored():
+    event = json.loads((EVENTS / "msk_cluster_created.json").read_text())
+    event["detail"]["errorCode"] = "ConflictException"
+    assert jobs_from(event, ACCOUNT, ["eu-west-1"], ["msk"]) == []
 
 
 def test_other_accounts_and_regions_are_ignored():
@@ -48,6 +56,8 @@ def test_other_accounts_and_regions_are_ignored():
         {"source": "aws.rds", "detail": None},
         {"source": "aws.rds", "detail": {"EventID": "RDS-EVENT-0005"}},
         {"source": "aws.rds", "detail": {"eventName": "AddTagsToResource"}},
+        {"source": "aws.kafka", "detail": {"eventName": "ListClustersV2"}},
+        {"source": "aws.tag", "resources": ["arn:aws:kafka:eu-west-1:123456789012:topic/x"]},
         {"source": "aws.tag", "resources": ["arn:aws:rds:eu-west-1:123456789012:snapshot:x"]},
     ],
 )

@@ -22,6 +22,7 @@ EXPECTED_PATH = {
     "rds.missing_version": [],
     "rds.override_without_change": ["overrides", 0],
     "rds.override_changes_custom_metric": ["overrides", 0, "custom_alarms", "deadlocks"],
+    "msk.wrong_level": ["custom_alarms", "lag", "level"],
     "autoalarms.inline_webhook": ["channels", "ops"],
     "autoalarms.no_regions": [],
     "autoalarms.unknown_mode": ["reconcile", "obsolete_alarms"],

@@ -24,11 +24,12 @@ from autoalarms.providers.aws.clients import Clients
 from autoalarms.providers.aws.events import jobs_from
 from autoalarms.providers.aws.messages import about_alarm, about_run
 from autoalarms.providers.aws.secrets import read_secret
+from autoalarms.providers.aws.services.msk import Msk
 from autoalarms.providers.aws.services.rds import Rds
 
 logger = logging.getLogger(__name__)
 
-SERVICES: Mapping[str, Callable[[Clients], Service]] = {"rds": Rds}
+SERVICES: Mapping[str, Callable[[Clients], Service]] = {"msk": Msk, "rds": Rds}
 _SECRETS = {"webhook", "bot_token"}
 _BATCH = 10
 """Most messages SQS accepts in one call."""
@@ -78,12 +79,13 @@ class Worker:
             raise TryAgain("; ".join(report.problems))
 
         next_jobs: list[tuple[Job | Delivery, int]] = []
-        for key in report.not_ready:
-            again = job.check_again(key)
+        if report.not_ready:
+            again = job.check_again()
             if again:
-                next_jobs.append(again)
-            else:
-                logger.warning("gave up waiting for %s; the refresh will find it", key.name)
+                self._send([again])
+                return  # Report and follow up once things have settled.
+            names = ", ".join(key.name for key in report.not_ready)
+            logger.warning("gave up waiting for %s; the refresh will find it", names)
         if job.follow and job.only:
             related = service.related(job.target, job.only)
             next_jobs += [(Job(job.service, job.target, key), 0) for key in related]

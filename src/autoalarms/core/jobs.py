@@ -8,7 +8,7 @@ from autoalarms.core.models import ResourceKey, Target
 _MARK = "autoalarms-job"
 _DELAYS = (60, 120, 240, 480, 900)
 MAX_CHECKS = 12
-"""Checks of a resource that is not ready: a little under two hours in all."""
+"""Checks while something is not ready: a little under two hours in all."""
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class Job:
     follow: bool = False
     """Also reconcile the resources related to this one."""
     checks: int = 0
-    """How many times this resource was already found not ready."""
+    """How many times something in this job was already found not ready."""
 
     def dump(self) -> str:
         return json.dumps(
@@ -36,13 +36,13 @@ class Job:
             }
         )
 
-    def check_again(self, key: ResourceKey) -> tuple["Job", int] | None:
-        """The next check of a resource and the seconds to wait, or None to give up."""
+    def check_again(self) -> tuple["Job", int] | None:
+        """The same job once more and the seconds to wait, or None to give up."""
         checks = self.checks + 1
         if checks > MAX_CHECKS:
             return None
         delay = _DELAYS[min(checks, len(_DELAYS)) - 1]
-        return replace(self, only=key, follow=False, checks=checks), delay
+        return replace(self, checks=checks), delay
 
 
 def load(message: object) -> Job | None:

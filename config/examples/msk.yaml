@@ -1,0 +1,29 @@
+version: 1
+enabled: true
+
+select:
+  exclude:
+    - tags: { env: [dev] }
+
+alarms:
+  disk_used:
+    threshold: 80
+    warning: { enabled: true, threshold: 70 }
+
+# How far a consumer group may fall behind depends on your application, so AWS gives no number.
+custom_alarms:
+  checkout_lag:
+    metric: SumOffsetLag
+    level: cluster
+    dimensions: { "Consumer Group": checkout, Topic: orders }
+    statistic: Average
+    comparison: ">="
+    threshold: 10000
+    period: 300
+    evaluation_periods: 3
+
+overrides:
+  # One broker of one cluster.
+  - match: { name: ["orders/1"] }
+    alarms:
+      cpu: { threshold: 70 }

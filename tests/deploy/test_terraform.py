@@ -18,7 +18,7 @@ import boto3
 import pytest
 from moto.server import ThreadedMotoServer
 
-from autoalarms.providers.aws.events import RDS_EVENT_IDS
+from autoalarms.providers.aws.events import MSK_CALLS, RDS_EVENT_IDS
 
 ROOT = Path(__file__).parents[2]
 MODULE = ROOT / "deploy/aws/terraform"
@@ -227,6 +227,13 @@ def test_tag_changes_arrive_in_both_forms(deployed):
     assert deployed.work()["handled"] == 0
 
 
+def test_msk_events_arrive(deployed):
+    deployed.work()
+    for name in ("msk_cluster_created", "tag_change_msk"):
+        deployed.happen(name)
+        assert deployed.work()["handled"] == 2, name
+
+
 def test_a_fired_alarm_reaches_chat_but_other_alarms_do_not(deployed):
     deployed.work()
     deployed.happen("alarm_fired")
@@ -281,6 +288,8 @@ def test_other_regions_forward_the_same_events(deployed):
     assert all(patterns[HOME][name] == p for name, p in patterns[AWAY].items())
 
 
-def test_the_rule_and_the_function_agree_on_rds_events():
+def test_the_rules_and_the_function_agree_on_events():
     text = (MODULE / "events.tf").read_text()
+    msk = text.split("msk = {")[1].split("tags = {")[0]
+    assert set(re.findall(r'"([A-Z][A-Za-z0-9]+)"', msk)) == MSK_CALLS
     assert set(re.findall(r"RDS-EVENT-\d+", text)) == RDS_EVENT_IDS

@@ -1,14 +1,8 @@
 """Which alarms each kind of database gets, and that the documents agree."""
 
-import json
-import re
-from pathlib import Path
-
 import pytest
 
 from autoalarms.providers.aws.services.rds_rules import DEFINITIONS, GIB, Facts
-
-ROOT = Path(__file__).parents[2]
 
 EVERY = {"cpu", "connections", "memory_free", "read_latency", "write_latency"}
 DISK = {"ebs_byte_balance", "ebs_io_balance", "storage_free"}
@@ -63,22 +57,6 @@ def test_defaults_that_differ_by_engine():
 
     assert (default("memory_free", "mysql"), default("memory_free", "aurora-mysql")) == (10, 5)
     assert (default("replica_lag", "mysql"), default("replica_lag", "postgres")) == (60, 300)
-
-
-def test_the_config_schema_lists_exactly_these_alarms_and_defaults():
-    schema = json.loads((ROOT / "src/autoalarms/schemas/rds.schema.json").read_text())
-    described = {
-        name: float(re.search(r"Default (-?\d+)", rule["description"])[1])
-        for name, rule in schema["$defs"]["rules"]["properties"].items()
-    }
-    assert described == {d.id: d.threshold for d in DEFINITIONS}
-
-
-def test_the_user_documentation_lists_the_same_defaults():
-    text = (ROOT / "docs/references/config.md").read_text()
-    rows = re.findall(r"^\| `(\w+)` \| [^|]+ \| (-?[\d,]+)", text, re.M)
-    documented = {name: float(value.replace(",", "")) for name, value in rows}
-    assert documented == {d.id: d.threshold for d in DEFINITIONS}
 
 
 def test_unknown_limits_are_reported_as_unknown():

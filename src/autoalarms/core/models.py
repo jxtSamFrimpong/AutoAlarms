@@ -30,6 +30,8 @@ class Resource:
     tags: Mapping[str, str] = field(default_factory=dict)
     attributes: Mapping[str, str] = field(default_factory=dict)
     """Normalised facts used for matching, such as ``engine``."""
+    parent: str = ""
+    """Name of the resource this one is part of. Patterns for the parent also match this one."""
 
     @property
     def key(self) -> "ResourceKey":
