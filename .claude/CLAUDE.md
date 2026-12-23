@@ -154,10 +154,9 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   even for free use, a hurdle for contributors._
 
 - **D-OBSOLETE: obsolete alarms are reported by default and deleted only in delete mode; skip rules leave chosen
-  alarms alone [DECIDED, user].** _Rejected: deleting by default._
+  alarms alone [DECIDED, user].** This includes the alarms of a resource that was just deleted. _Rejected: deleting
+  by default, and an exception for confirmed deletions._
 
 **Open decisions for user**:
 
-- **OD-8 Deletion events in report mode.** When a resource is deleted, its alarms are currently only reported
-  unless delete mode is on. Alternative: always delete on a confirmed deletion event, and let the mode govern
-  only the sweep for leftovers. Blocks nothing; one small change.
+- None
