@@ -63,7 +63,8 @@ def unreachable(config: ServiceConfig, resource: Resource) -> list[str]:
         if merged["enabled"] and merged["level"] != resource.kind:
             problems.append(
                 f"{resource.name}: custom alarm {alarm_id} does not reach it, because it is "
-                f"for each {merged['level']}. Use 'level: {resource.kind}', or switch the alarm off here"
+                f"for each {merged['level']}. "
+                f"Use 'level: {resource.kind}', or switch the alarm off here"
             )
     return problems
 
