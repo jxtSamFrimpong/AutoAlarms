@@ -37,10 +37,10 @@ Project-wide decisions are in `.claude/CLAUDE.md`. None specific to this workstr
 
 | Task | Description | Status |
 | --- | --- | --- |
-| T1 | Record the user's decisions and lock `design.md` | 🔄 Recorded; OD-7 still open |
+| T1 | Record the user's decisions and lock `design.md` | ✅ Completed |
 | T2 | Settle selector semantics, override precedence, file storage and secret references | ⬚ Not started |
 | T3 | Write the config schema with valid and invalid examples | ⬚ Not started |
-| T4 | Catalogue recommended alarms for RDS, from primary sources | 🔄 [Drafted](../references/alarms_rds.md); three choices for the user |
+| T4 | Catalogue recommended alarms for RDS, from primary sources | ✅ [Completed](../references/alarms_rds.md) |
 
 T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.
 

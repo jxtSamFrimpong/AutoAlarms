@@ -1,7 +1,6 @@
 # RDS Alarm Catalogue
 
-> **Status**: Draft for WS_01 T4. AWS facts were read on 2026-12-23. Values in the "AutoAlarms" tier are
-> **proposed** and need the user's agreement.
+> **Status**: 🔒 Agreed 2026-12-23. AWS facts were read the same day.
 
 Sources: [recommended alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html#RDS) ·
 [RDS metrics](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-metrics.html) ·
@@ -13,8 +12,8 @@ Sources: [recommended alarms](https://docs.aws.amazon.com/AmazonCloudWatch/lates
 
 - **AWS**: AWS publishes the number.
 - **AWS guidance**: AWS gives a formula or range; we pick a point in it.
-- **AutoAlarms**: AWS gives nothing; the value is ours, taken from field use of the original tool, and is
-  labelled as such in the alarm description.
+- **AutoAlarms**: the value is ours, from field use of the original tool, either because AWS gives nothing or
+  because we chose to differ. It is labelled as ours in the alarm description.
 
 ## Every engine
 
@@ -22,9 +21,9 @@ Period is 60 seconds. "N/N" is datapoints to alarm / evaluation periods.
 
 | Metric | Unit | Applies to | Threshold | N/N | Tier | Caveats |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CPUUtilization` | Percent | All | > 90 | 5/5 | AWS | Original tool used 60 and 80 |
+| `CPUUtilization` | Percent | All | > 90 | 5/5 | AWS | Optional warning at 80 |
 | `DatabaseConnections` | Count | All except SQL Server by default | > 90% of max | 5/5 | AWS guidance (90-95%) | Max depends on engine; see below |
-| `FreeableMemory` | Bytes | All | < 25% of memory; Aurora < 5% | 15/15 | AWS guidance | Original tool used 10% and 5% |
+| `FreeableMemory` | Bytes | All | < 10% of memory; Aurora < 5% | 15/15 | AutoAlarms; Aurora is AWS guidance | AWS suggests 25%, which healthy databases often go below by caching |
 | `ReadLatency`, `WriteLatency` | **Seconds** | All | p90 > 0.020 | 5/5 | AWS guidance | Percentiles use `ExtendedStatistic` |
 | `EBSByteBalance%` | Percent | All except Aurora PostgreSQL | < 10 | 3/3 | AWS | |
 | `EBSIOBalance%` | Percent | All except Aurora | < 10 | 3/3 | AWS | |
@@ -35,7 +34,7 @@ Period is 60 seconds. "N/N" is datapoints to alarm / evaluation periods.
 | Metric | Unit | Applies to | Threshold | N/N | Tier | Caveats |
 | --- | --- | --- | --- | --- | --- | --- |
 | `FreeStorageSpace` | Bytes | All RDS engines | Minimum < 10% of allocated | 5/5 | AWS guidance | AWS advises against it with storage autoscaling. Aurora does not list this metric |
-| `ReplicaLag` | Seconds | Read replicas | Maximum > 60 | 10/10 | AWS | -1 means replication is inactive. An idle PostgreSQL source can report up to 5 minutes of lag, so 60 may be noisy |
+| `ReplicaLag` | Seconds | Read replicas | Maximum > 60; PostgreSQL > 300 | 10/10 | AWS; PostgreSQL is AutoAlarms | -1 means replication is inactive. An idle PostgreSQL source can report up to 5 minutes of lag |
 | `BinLogDiskUsage` | **Bytes** | MySQL, MariaDB | 80% of allocated | 2/2 | AutoAlarms | Original tool compared bytes with "80 percent" |
 
 ## PostgreSQL and Aurora PostgreSQL
@@ -92,10 +91,6 @@ RDS publishes its own events when work has **finished**, unlike API-call events,
 | `RDS-EVENT-0017`, `RDS-EVENT-0218` | Storage change finished (manual, autoscaling) |
 | `RDS-EVENT-0092` | Parameter group updated (may change the connection limit) |
 
-## Open for the user
+## Warnings
 
-1. **Warning tier**: AWS gives one number per metric. Keep an optional earlier warning from the original
-   tool (e.g. CPU 80), off by default?
-2. **Memory**: AWS suggests 25% free, which busy databases often go below by design. Use 25%, or the
-   original 10%?
-3. **PostgreSQL replica lag**: keep AWS's 60 seconds, or use the original 300 to avoid idle false alarms?
+Every rule can have a second, earlier alarm with severity `warning`. Warnings are off by default.

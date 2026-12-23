@@ -1,7 +1,6 @@
 # Design
 
-> **Status**: Proposed 2026-12-23. Becomes binding when WS_01 locks it. Remaining open decisions are
-> tracked in `.claude/CLAUDE.md`.
+> **Status**: 🔒 Locked 2026-12-23. Changing it needs a logged decision.
 
 ## One operation
 
@@ -54,11 +53,10 @@ are recommended. GCP and Azure stay undesigned until AWS works; do not generalis
 
 ## Reach: one deployment, eyes everywhere
 
-The goal is one deployment that covers every configured account and region.
-
-**Constraint**: a CloudWatch alarm cannot watch a metric in
-[another region](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Cross-Account-Cross-Region.html).
-So the hub decides, but each alarm is created **in the account and region where its resource lives**.
+One deployment watches the events of every configured account and region, and manages the alarms there.
+Alarms are bound to their resource, so each one lives **in the same account and region as its resource**.
+(CloudWatch requires this for regions: an alarm
+[cannot watch another region's metric](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Cross-Account-Cross-Region.html).)
 
 ```
         hub (one account, one region)
@@ -90,12 +88,13 @@ applies (engine, role, level, features). RDS needs this most and drives the desi
 
 ## Deployment
 
-The engine is Python and knows nothing about Terraform. Something still has to create the function, queue,
-event rules and permissions in the user's account; that is the installer's job.
+Users deploy AutoAlarms with a **Terraform module**. The engine is Python and knows nothing about Terraform;
+the module creates the function, queue, event rules and permissions, and uploads the config. It is a module,
+not a provider: nothing here needs a new Terraform resource type.
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Terraform module** (lean) | Widely used, works on all three clouds, already proven with the original tool | User needs Terraform |
+| **Terraform module** (chosen) | Widely used, works on all three clouds, already proven with the original tool | User needs Terraform |
 | CloudFormation | One click, no tools; StackSets can roll the target footprint out to many accounts | AWS only |
 | Own CLI | Nicest experience | We would maintain an installer |
 

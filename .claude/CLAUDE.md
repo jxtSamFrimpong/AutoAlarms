@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01, WS_01: design nearly locked; RDS alarm catalogue drafted. No product code yet.**
+> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format next. No product code yet.**
 
 ---
 
@@ -101,7 +101,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is being worked on**:
 
-- WS_01: T1 (lock the design) and T4 (RDS catalogue). Both wait on the open decisions below.
+- WS_01: T1 and T4 done. T2 and T3 (config format) next.
 
 **Active task trackers**:
 
@@ -109,9 +109,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. User settles OD-7 and the three choices at the end of `docs/references/alarms_rds.md`.
-2. WS_01 T2 and T3: selector rules, then the config schema.
-3. WS_02: bootstrap the Python project, green gate and CI.
+1. WS_01 T2 and T3: selector rules, then the config schema.
+2. WS_02: bootstrap the Python project, green gate and CI.
 
 **Resolved decisions**:
 
@@ -137,8 +136,12 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   [DECIDED, user].** _Rejected: a deployment per account and region._
 - **D-PYTHON: the engine is written in Python [DECIDED, user].**
 
+- **D-INSTALL: users deploy through a Terraform module [DECIDED, user].** The engine stays independent of it.
+  _Rejected: a Terraform provider (Go plugin, no benefit) and a custom CLI._
+- **D-LICENCE: Apache-2.0 [DECIDED, user].**
+- **D-RDS-VALUES: AWS's numbers by default, with optional warnings [DECIDED, user].** Two deliberate
+  differences: free memory 10% (AWS suggests 25%) and PostgreSQL replica lag 300 s (AWS says 60 s).
+
 **Open decisions for user**:
 
-- **OD-7 Installer and licence.** Lean: a Terraform module, and Apache-2.0. The engine does not depend on
-  Terraform; see "Deployment" in `design.md`. Blocks WS_02 (licence) and phase 02 (installer).
-- **RDS thresholds.** Three choices at the end of `docs/references/alarms_rds.md`. Blocks WS_01 T4.
+- None
