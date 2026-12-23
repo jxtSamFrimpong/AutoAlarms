@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01: config engine done (WS_03). Next: the reconcile engine (WS_04).**
+> **Status**: 🔄 **Phase 01: reconcile engine done (WS_04). Next: the AWS provider base (WS_05).**
 
 ---
 
@@ -100,8 +100,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What was completed**:
 
 - **Reset, harness and design**: old code on `dev/legacy` and `dev/company-neutral`; design locked.
-- **WS_01 and WS_02**: RDS catalogue and config format locked; Python package, `make check` and CI.
-- **WS_03**: config loading, resource matching and final alarm settings, on `dev/ws03-config-engine`.
+- **WS_01 to WS_03**: RDS catalogue and config format locked; project and CI set up; config loading, resource matching and final alarm settings.
+- **WS_04**: reconcile engine with report and delete modes, on `dev/ws04-reconcile`.
 
 **What is being worked on**:
 
@@ -113,9 +113,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. WS_04: reconcile engine with an in-memory provider that can misbehave on demand.
-2. WS_05: AWS provider base, tested with moto.
-3. Phase 02: the RDS plugin.
+1. WS_05: AWS provider base (alarms, tags, events), tested with moto.
+2. Phase 02: the RDS plugin.
 
 **Resolved decisions**:
 
@@ -154,6 +153,11 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   cloud account" in `design.md`. _Rejected: LocalStack, which since 2026 reportedly needs an account and token
   even for free use, a hurdle for contributors._
 
+- **D-OBSOLETE: obsolete alarms are reported by default and deleted only in delete mode; skip rules leave chosen
+  alarms alone [DECIDED, user].** _Rejected: deleting by default._
+
 **Open decisions for user**:
 
-- None
+- **OD-8 Deletion events in report mode.** When a resource is deleted, its alarms are currently only reported
+  unless delete mode is on. Alternative: always delete on a confirmed deletion event, and let the mode govern
+  only the sweep for leftovers. Blocks nothing; one small change.

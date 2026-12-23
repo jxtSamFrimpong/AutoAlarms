@@ -19,6 +19,8 @@ def problems(**sources):
 def test_smallest_config_uses_defaults():
     config = parse({"autoalarms.yaml": GLOBAL, "rds.yaml": RDS})
     assert (config.max_deletions_per_run, config.dry_run) == (50, False)
+    assert config.delete_obsolete is False
+    assert config.skip == ()
     assert config.services["rds"].enabled
     assert config.services["rds"].include == ()
 
@@ -48,6 +50,10 @@ def test_full_example_loads_from_a_directory(tmp_path):
         (
             "overrides: [{ match: { name: [a] }, custom_alarms: { x: { threshold: 1 } } }]",
             "overrides[0].custom_alarms.x: define this alarm in custom_alarms first",
+        ),
+        (
+            "custom_alarms: { cpu: { metric: M, statistic: Sum, comparison: '>', threshold: 1 } }",
+            "custom_alarms.cpu: this name belongs to a built-in alarm",
         ),
         (
             "notify: { critical: ['https://example.com/SECRET'] }",

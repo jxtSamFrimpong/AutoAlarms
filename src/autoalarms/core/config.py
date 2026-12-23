@@ -8,6 +8,7 @@ from collections.abc import Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,8 @@ class Config:
     refresh_schedule: str
     max_deletions_per_run: int
     dry_run: bool
+    delete_obsolete: bool
+    skip: Sequence[Match]
     channels: Mapping[str, Mapping[str, str]]
     services: Mapping[str, ServiceConfig]
 
@@ -88,7 +91,7 @@ def parse(sources: Mapping[str, str]) -> Config:
         if name in documents:
             problems.append(f"{filename}: '{name}' is already configured in {documents[name][0]}")
             continue
-        schema = files("autoalarms").joinpath("schemas", f"{name}.schema.json")
+        schema = _schema(name)
         if not schema.is_file():
             problems.append(f"{filename}: AutoAlarms has no service called '{name}'")
             continue
@@ -187,6 +190,8 @@ def _cross_check(documents: Mapping[str, tuple[str, Any]]) -> Iterator[str]:
         if name == GLOBAL_FILE:
             continue
         defined = document.get("custom_alarms", {})
+        for alarm in sorted(_built_in_ids(name) & set(defined)):
+            yield f"{filename}: custom_alarms.{alarm}: this name belongs to a built-in alarm"
         for index, override in enumerate(document.get("overrides", ())):
             for alarm in override.get("custom_alarms", {}):
                 if alarm not in defined:
@@ -196,9 +201,19 @@ def _cross_check(documents: Mapping[str, tuple[str, Any]]) -> Iterator[str]:
                     )
 
 
+def _built_in_ids(service: str) -> set[str]:
+    schema = json.loads(_schema(service).read_text())
+    return set(schema["$defs"]["rules"]["properties"])
+
+
+def _schema(name: str) -> Traversable:
+    return files("autoalarms").joinpath("schemas", f"{name}.schema.json")
+
+
 def _build(documents: dict[str, Any]) -> Config:
     top = documents.pop(GLOBAL_FILE)
     safety = top.get("safety", {})
+    reconcile = top.get("reconcile", {})
     routes = top.get("notify", {})
     return Config(
         regions=top["regions"],
@@ -206,6 +221,8 @@ def _build(documents: dict[str, Any]) -> Config:
         refresh_schedule=top.get("refresh", {}).get("schedule", "cron(0 3 ? * SUN *)"),
         max_deletions_per_run=safety.get("max_deletions_per_run", 50),
         dry_run=safety.get("dry_run", False),
+        delete_obsolete=reconcile.get("obsolete_alarms", "report") == "delete",
+        skip=reconcile.get("skip", ()),
         channels=top.get("channels", {}),
         services={
             name: ServiceConfig(

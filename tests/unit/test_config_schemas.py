@@ -24,6 +24,8 @@ EXPECTED_PATH = {
     "rds.override_changes_custom_metric": ["overrides", 0, "custom_alarms", "deadlocks"],
     "autoalarms.inline_webhook": ["channels", "ops"],
     "autoalarms.no_regions": [],
+    "autoalarms.unknown_mode": ["reconcile", "obsolete_alarms"],
+    "autoalarms.empty_skip": ["reconcile", "skip", 0],
     "autoalarms.telegram_without_chat": ["channels", "ops"],
 }
 

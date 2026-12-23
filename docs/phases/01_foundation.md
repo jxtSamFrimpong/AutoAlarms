@@ -14,8 +14,8 @@
 
 - [x] Models for resources, alarms and changes, each carrying a target (account and region)
 - [x] Selectors: tags, labels and name patterns, with include and exclude
-- [ ] Reconcile with ownership, stable identity, deletion cap and dry run
-- [ ] In-memory provider that proves the engine without a cloud
+- [x] Reconcile with ownership, stable identity, deletion cap and dry run
+- [x] In-memory provider that proves the engine without a cloud
 
 ### Deployment & configuration
 
@@ -24,7 +24,7 @@
 ### Testing & Quality
 
 - [x] Green gate and CI running on every pull request
-- [ ] Tests for invariants 1 to 6 in `../references/design.md`
+- [x] Tests for invariants 1 to 6 in `../references/design.md`
 
 ---
 
@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | Owned alarms can be found by tag through the Resource Groups Tagging API | Fall back to a name prefix | moto trial | ✅ Works in moto |
 | New alarms appear in tag lookups quickly enough for reconcile | Combine tag lookup with name prefix | Cannot be tested without AWS, so use the combination | ⬚ WS_05 |
-| One provider interface fits single resources and clusters with members | Rework the interface before phase 02 | WS_04 tests with nested resources | ⬚ |
+| One provider interface fits single resources and clusters with members | Rework the interface before phase 02 | WS_04 tests with nested resources | ⬚ Clusters still to be tried in phase 02 |
 
 ---
 
@@ -52,13 +52,13 @@
 | WS_01 | Design lock and config schema | ✅ Completed | [link](../workstreams/ws01_design_and_config.md) |
 | WS_02 | Project bootstrap, green gate and CI | ✅ Completed | [link](../workstreams/ws02_project_bootstrap.md) |
 | WS_03 | Models, config loading and selectors | ✅ Completed | [link](../workstreams/ws03_config_engine.md) |
-| WS_04 | Reconcile engine with in-memory provider | ⬚ Not started | To write |
+| WS_04 | Reconcile engine with in-memory provider | ✅ Completed | [link](../workstreams/ws04_reconcile.md) |
 | WS_05 | AWS provider base (alarms, tags, events), tested with moto | ⬚ Not started | To write |
 
 ---
 
 ## Success Criteria
 
-- [ ] Reconciling the in-memory provider twice makes zero changes the second time
-- [ ] A simulated listing failure deletes nothing
+- [x] Reconciling the in-memory provider twice makes zero changes the second time
+- [x] A simulated listing failure deletes nothing
 - [x] An invalid config file fails with a message naming the file and field

@@ -7,6 +7,15 @@ safety:
   max_deletions_per_run: 50
   dry_run: false
 
+reconcile:
+  # report (default): list alarms nothing needs any more. delete: remove them.
+  obsolete_alarms: delete
+  # Alarms to leave alone, whatever else the config says.
+  skip:
+    - name: ["*/legacy-*"]
+    - metrics: [CPUUtilization]
+      dimensions: { DBInstanceIdentifier: ["reporting-*"] }
+
 # Channels refer to stored secrets. Never put a webhook URL or token here.
 channels:
   ops-teams:

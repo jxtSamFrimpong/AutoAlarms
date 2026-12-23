@@ -27,10 +27,11 @@ The queue absorbs bursts, retries failures, and delays a recheck when a resource
 1. **Every trigger reconciles.** No separate create, delete or refresh logic.
 2. **Idempotent.** A second identical run makes zero write calls.
 3. **Own what we touch.** Alarms carry an ownership tag; anything else is left alone. A tag on a resource
-   opts it out.
-4. **Never delete on doubt.** If a listing fails or is incomplete, skip deletions. One run may delete
-   only up to a configured cap.
-5. **Stable identity.** Names derive from cloud, account, region, service, resource and rule, never the threshold.
+   opts it out, and `reconcile.skip` leaves chosen alarms alone.
+4. **Never delete on doubt.** Obsolete alarms are only reported unless the user turns deletion on. If a
+   listing fails or is incomplete, nothing counts as obsolete. Above a configured cap, nothing is deleted.
+5. **Stable identity.** An alarm is identified by its account, region and name. The name holds the prefix,
+   service, resource and rule, never the threshold.
 6. **Cloud-free core.** `core/` imports no cloud SDK; providers implement its interface.
 7. **Sourced defaults.** Every default threshold links to provider documentation, or is labelled as ours.
 8. **Targeted.** Every resource, alarm and event carries its account and region.

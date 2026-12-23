@@ -82,6 +82,58 @@
           }
         }
       ]
+    },
+    "alarmMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Every condition given must match. Within one condition, any listed pattern may match.",
+      "properties": {
+        "name": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Alarm name patterns."
+        },
+        "tags": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": "Alarm tags."
+        },
+        "dimensions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": "Metric dimensions."
+        },
+        "metrics": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Metric name patterns."
+        }
+      }
     }
   },
   "type": "object",
@@ -134,6 +186,28 @@
         "dry_run": {
           "type": "boolean",
           "default": false
+        }
+      }
+    },
+    "reconcile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "obsolete_alarms": {
+          "enum": [
+            "report",
+            "delete"
+          ],
+          "default": "report",
+          "description": "What to do with our alarms that nothing needs any more."
+        },
+        "skip": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/alarmMatch"
+          },
+          "description": "Alarms to leave alone: never created, updated or deleted."
         }
       }
     },

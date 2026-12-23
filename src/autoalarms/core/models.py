@@ -31,6 +31,10 @@ class Resource:
     attributes: Mapping[str, str] = field(default_factory=dict)
     """Normalised facts used for matching, such as ``engine``."""
 
+    @property
+    def key(self) -> "ResourceKey":
+        return ResourceKey(self.kind, self.name)
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -54,6 +58,44 @@ class CustomMetric:
     comparison: str
     when_missing: str
     dimensions: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class ResourceKey:
+    """Identifies a resource within one target and service."""
+
+    kind: str
+    name: str
+
+
+@dataclass(frozen=True)
+class AlarmSpec:
+    """Everything that defines an alarm in the cloud. Equal specs mean nothing to update."""
+
+    name: str
+    resource: ResourceKey
+    metric: str
+    namespace: str
+    dimensions: Mapping[str, str]
+    statistic: str
+    comparison: str
+    threshold: float
+    period: int
+    evaluation_periods: int
+    datapoints_to_alarm: int
+    when_missing: str
+    severity: Severity
+    description: str
+
+
+@dataclass(frozen=True)
+class ExistingAlarm:
+    """An alarm found in the cloud under our name prefix."""
+
+    spec: AlarmSpec
+    tags: Mapping[str, str]
+    owned: bool
+    """True only if the alarm carries our ownership tag."""
 
 
 @dataclass(frozen=True)

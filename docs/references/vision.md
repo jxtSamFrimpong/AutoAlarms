@@ -13,8 +13,8 @@ resources, and more over time.
 | A resource is created   | Its associated alarms are created (e.g. a new MSK cluster)           |
 | A resource changes      | Its alarms are updated to reflect the change                         |
 | Once a week             | All alarms are refreshed so none goes stale                          |
-| A resource is deleted   | Its alarms are deleted                                               |
-| Cleanup runs            | Alarms monitoring resources that no longer exist are deleted         |
+| A resource is deleted   | Its alarms are reported as obsolete, or deleted if the user chose so |
+| Cleanup runs            | The same, for every alarm whose resource no longer exists            |
 
 ## What it must be
 

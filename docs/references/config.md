@@ -30,7 +30,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 3. `exclude` always wins.
 4. A resource tagged `autoalarms = ignore` is never covered, whatever the config says.
 5. Patterns use `*` and `?`. Matching is case-sensitive, like AWS tags.
-6. A resource that stops matching loses its alarms at the next reconcile, within the deletion cap.
+6. When a resource stops matching, its alarms become obsolete (see below).
 7. For Aurora, a cluster and its instances are matched separately.
 
 ## Choosing alarms
@@ -91,6 +91,35 @@ seconds-versus-milliseconds bug. Sources and engine rules are in [alarms_rds.md]
 Changing only `evaluation_periods` makes every datapoint in the new window count. `custom_alarms` use CloudWatch's own unit
 and default to 5 of 5 one-minute datapoints.
 
+## Obsolete and skipped alarms
+
+These go in `autoalarms.yaml`:
+
+```yaml
+reconcile:
+  obsolete_alarms: report # or delete
+  skip:
+    - name: ["*/legacy-*"]
+    - metrics: [CPUUtilization]
+      dimensions: { DBInstanceIdentifier: ["reporting-*"] }
+```
+
+An alarm is **obsolete** when AutoAlarms made it and nothing needs it: its resource is gone or excluded, or the
+alarm was switched off.
+
+- `report` (default) lists obsolete alarms and leaves them in place. This includes alarms of a resource that was
+  just deleted.
+- `delete` removes them. If one run finds more than `safety.max_deletions_per_run` for a service in a region, it
+  deletes none and reports the problem.
+
+New and changed alarms are written in both modes. To change nothing at all, use `safety.dry_run: true`.
+
+**`skip`** leaves matching alarms completely alone: never created, updated or deleted. Conditions are `name`,
+`metrics`, `dimensions` and `tags` of the **alarm**, and work like the resource conditions above. Alarm names look
+like `autoalarms/rds/instance/orders-db/cpu/critical`.
+
+AutoAlarms never touches alarms it did not create, with or without a skip rule.
+
 ## Notifications
 
 `notify` maps each severity to channel names. A service file replaces the global list for the severities it
@@ -101,6 +130,7 @@ names. Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), ne
 The schema catches typos, wrong types and inline secrets. These are checked in code, some of them per resource because defaults vary by engine:
 
 - Every channel named in `notify` exists
+- No custom alarm reuses the name of a built-in one
 - Every custom alarm named in `overrides` is defined in `custom_alarms`
 - `datapoints_to_alarm` is not above `evaluation_periods`
 - A warning has a threshold, and it is on the earlier side of the critical one
