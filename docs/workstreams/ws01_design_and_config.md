@@ -3,7 +3,7 @@
 ## Workstream Overview
 
 - **Parent Phase**: [01 Foundation](../phases/01_foundation.md)
-- **Status**: In Progress
+- **Status**: ✅ Completed 2026-12-23
 - **Dependencies**: None
 
 ---
@@ -38,8 +38,8 @@ Project-wide decisions are in `.claude/CLAUDE.md`. None specific to this workstr
 | Task | Description | Status |
 | --- | --- | --- |
 | T1 | Record the user's decisions and lock `design.md` | ✅ Completed |
-| T2 | Settle selector semantics, override precedence, file storage and secret references | 🔄 In [review](../active/TASK_WS01_T3.md) |
-| T3 | Write the config schema with valid and invalid examples | 🔄 In [review](../active/TASK_WS01_T3.md) |
+| T2 | Settle selector semantics, override precedence, file storage and secret references | ✅ [Completed](../archive/tasks/TASK_WS01_T3.md) |
+| T3 | Write the config schema with valid and invalid examples | ✅ [Completed](../archive/tasks/TASK_WS01_T3.md) |
 | T4 | Catalogue recommended alarms for RDS, from primary sources | ✅ [Completed](../references/alarms_rds.md) |
 
 T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.
@@ -48,9 +48,9 @@ T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.
 
 ## Success & Evaluation Criteria
 
-- [ ] No open decision blocks WS_02 to WS_04
-- [ ] Every example file validates or fails as intended
-- [ ] Every catalogued threshold links to a page that was actually read
+- [x] No open decision blocks WS_02 to WS_04
+- [x] Every example file validates or fails as intended
+- [x] Every catalogued threshold links to a page that was actually read
 
 ---
 

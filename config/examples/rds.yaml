@@ -34,6 +34,12 @@ overrides:
   - match: { name: ["payments-*"], tags: { env: [prod] } }
     alarms:
       storage_free: { threshold: 20 }
+  # One database, by its exact name.
+  - match: { name: ["payments-ledger"] }
+    alarms:
+      cpu: { threshold: 95 }
+    custom_alarms:
+      deadlocks: { threshold: 5 }
 
 # Replaces the global routing for RDS, one severity at a time.
 notify:

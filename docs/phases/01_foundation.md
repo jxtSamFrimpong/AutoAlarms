@@ -49,7 +49,7 @@
 
 | Workstream | Name | Status | Plan |
 | --- | --- | --- | --- |
-| WS_01 | Design lock and config schema | 🔄 In Progress | [link](../workstreams/ws01_design_and_config.md) |
+| WS_01 | Design lock and config schema | ✅ Completed | [link](../workstreams/ws01_design_and_config.md) |
 | WS_02 | Project bootstrap, green gate and CI | ⬚ Not started | To write |
 | WS_03 | Models, config loading and selectors | ⬚ Not started | To write |
 | WS_04 | Reconcile engine with in-memory provider | ⬚ Not started | To write |

@@ -20,6 +20,8 @@ EXPECTED_PATH = {
     "rds.empty_match": ["select", "exclude", 0],
     "rds.unknown_engine": ["select", "include", 0, "engine", 0],
     "rds.missing_version": [],
+    "rds.override_without_change": ["overrides", 0],
+    "rds.override_changes_custom_metric": ["overrides", 0, "custom_alarms", "deadlocks"],
     "autoalarms.inline_webhook": ["channels", "ops"],
     "autoalarms.no_regions": [],
     "autoalarms.telegram_without_chat": ["channels", "ops"],

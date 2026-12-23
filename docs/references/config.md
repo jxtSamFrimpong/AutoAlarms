@@ -1,6 +1,6 @@
 # Configuration
 
-> **Status**: Proposed 2026-12-23, awaiting the user's review. Once people use it, this is a public contract.
+> **Status**: 🔒 Locked 2026-12-23. This is a public contract; changes must stay compatible within `version: 1`.
 
 One global file, `autoalarms.yaml`, plus one per service, such as `rds.yaml`. A service without a file is off.
 Examples are in `config/examples/`, schemas in `src/autoalarms/schemas/`. Editors that support JSON Schema can
@@ -38,10 +38,22 @@ That covers every RDS database in one region with the default alarms. Add channe
 Settings merge field by field, each layer over the one before:
 
 1. Built-in defaults, which already vary by engine
-2. `alarms` in the service file
+2. `alarms` and `custom_alarms` in the service file
 3. Each matching `overrides` entry, in order, so later entries win
 
-Overrides change alarms; they cannot bring back an excluded resource. An alarm that does not apply to a
+To treat **one resource** differently, match its exact name, and put that entry last:
+
+```yaml
+overrides:
+  - match: { name: ["orders-db"] } # add regions if the name exists in several
+    alarms:
+      cpu: { threshold: 95 }
+    custom_alarms:
+      deadlocks: { threshold: 5 }
+```
+
+Overrides can change or switch off any alarm, including custom ones, but not which metric a custom alarm
+watches. They cannot bring back an excluded resource. An alarm that does not apply to a
 database is skipped and logged. If `custom_alarms` names a metric the database does not publish, the alarm is
 still created and stays without data.
 
@@ -87,6 +99,7 @@ names. Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), ne
 The schema catches typos, wrong types and inline secrets. These need code (WS_03):
 
 - Every channel named in `notify` exists
+- Every custom alarm named in `overrides` is defined in `custom_alarms`
 - `datapoints_to_alarm` is not above `evaluation_periods`
 - A warning has a threshold, and it is on the earlier side of the critical one
 

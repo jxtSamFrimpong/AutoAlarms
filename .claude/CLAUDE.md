@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format awaiting review.**
+> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format locked; WS_02 bootstrap under way.**
 
 ---
 

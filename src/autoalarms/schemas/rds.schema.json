@@ -294,6 +294,10 @@
         "threshold"
       ],
       "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
         "metric": {
           "type": "string",
           "minLength": 1
@@ -365,6 +369,65 @@
         }
       },
       "description": "An alarm on any metric this service publishes, in the metric's own CloudWatch unit."
+    },
+    "customChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Fields to change on an alarm defined in custom_alarms.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "statistic": {
+          "type": "string",
+          "pattern": "^(Average|Sum|Minimum|Maximum|SampleCount|p\\d{1,2}(\\.\\d+)?)$"
+        },
+        "comparison": {
+          "enum": [
+            ">",
+            ">=",
+            "<",
+            "<="
+          ]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "warning"
+          ]
+        },
+        "when_missing": {
+          "enum": [
+            "ignore",
+            "ok",
+            "alarm",
+            "missing"
+          ]
+        }
+      }
     }
   },
   "type": "object",
@@ -419,8 +482,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "match",
-          "alarms"
+          "match"
         ],
         "properties": {
           "match": {
@@ -428,8 +490,27 @@
           },
           "alarms": {
             "$ref": "#/$defs/rules"
+          },
+          "custom_alarms": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/customChange"
+            }
           }
-        }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "alarms"
+            ]
+          },
+          {
+            "required": [
+              "custom_alarms"
+            ]
+          }
+        ]
       },
       "minItems": 1
     },
