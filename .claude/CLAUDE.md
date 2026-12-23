@@ -104,7 +104,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
   tested without an AWS account.
 - **WS_06 to WS_08**: the RDS service with 22 engine-aware alarms, the queue-driven Lambda, and chat messages.
-- **WS_09**: Terraform module, deployment test and release workflow, on `dev/ws09-terraform`.
+- **WS_09**: Terraform module, deployment test and release workflow.
 
 **What is being worked on**:
 
