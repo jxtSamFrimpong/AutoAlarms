@@ -3,8 +3,8 @@
 ## Workstream Overview
 
 - **Parent Phase**: [01 Foundation](../phases/01_foundation.md)
-- **Status**: ❌ Blocked on OD-1 to OD-6
-- **Dependencies**: The user's answers to the open decisions
+- **Status**: In Progress
+- **Dependencies**: None
 
 ---
 
@@ -15,7 +15,7 @@
 - **Define the config format**
   - Deliverable: a schema for the global and per-service files, with valid and invalid examples
 - **Catalogue recommended alarms for the first service**
-  - Deliverable: `docs/references/alarms_<service>.md`, with metric, unit, threshold, source link, and
+  - Deliverable: `docs/references/alarms_rds.md`, with metric, unit, threshold, source link, and
     whether the provider gives a number
 
 ---
@@ -29,7 +29,7 @@ this workstream depends on the format and on the invariants.
 
 ## Locked Decisions
 
-_(None yet.)_
+Project-wide decisions are in `.claude/CLAUDE.md`. None specific to this workstream yet.
 
 ---
 
@@ -37,10 +37,10 @@ _(None yet.)_
 
 | Task | Description | Status |
 | --- | --- | --- |
-| T1 | Record the user's decisions and lock `design.md` | ❌ Blocked |
+| T1 | Record the user's decisions and lock `design.md` | 🔄 Recorded; OD-7 still open |
 | T2 | Settle selector semantics, override precedence, file storage and secret references | ⬚ Not started |
 | T3 | Write the config schema with valid and invalid examples | ⬚ Not started |
-| T4 | Catalogue recommended alarms for the first service, from primary sources | ⬚ Not started |
+| T4 | Catalogue recommended alarms for RDS, from primary sources | 🔄 [Drafted](../references/alarms_rds.md); three choices for the user |
 
 T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.
 
@@ -57,5 +57,4 @@ T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.
 ## Known Pitfalls & Implementation Notes
 
 - Check metric **units** as well as thresholds (legacy bug L1).
-- `docs.aws.amazon.com` was blocked by the cloud session's network policy on 2026-12-23. T4 needs that
-  host allowed, or a session that can reach it.
+- AWS docs are reachable from the `autoalarms` cloud environment, not from the default one.

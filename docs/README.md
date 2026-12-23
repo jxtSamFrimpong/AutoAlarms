@@ -32,7 +32,7 @@ docs/
 ├── workstreams/   Workstream specs + TEMPLATE.md + deferments.md
 ├── active/        Live task trackers + TEMPLATE.md
 ├── archive/       decisions.md, tasks/, plans/
-└── references/    vision.md, design.md, legacy.md
+└── references/    vision.md, design.md, legacy.md, alarms_<service>.md
 ```
 
 ## Conventions
@@ -48,8 +48,8 @@ docs/
 
 | Phase | Goal                                                              | Status      |
 | ----- | ----------------------------------------------------------------- | ----------- |
-| 01    | [Foundation](phases/01_foundation.md): design, config, core engine | ⬚ Proposed |
-| 02    | First AWS service end to end, with Teams and Slack                | ⬚           |
+| 01    | [Foundation](phases/01_foundation.md): design, config, core engine | 🔄          |
+| 02    | RDS end to end, with Teams and Slack                              | ⬚           |
 | 03    | Remaining AWS services, plus Discord and Telegram                 | ⬚           |
 | 04    | Dashboards per kind of resource                                   | ⬚           |
 | 05    | Hardening, docs and v1.0                                          | ⬚           |

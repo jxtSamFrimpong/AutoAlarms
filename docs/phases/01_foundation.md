@@ -3,8 +3,8 @@
 ## Phase Overview
 
 - **Objective**: A locked design, a validated config format, and a tested reconcile engine that needs no cloud.
-- **Status**: Proposed
-- **Depends on**: OD-1 to OD-6
+- **Status**: In Progress
+- **Depends on**: None
 
 ---
 
@@ -12,7 +12,7 @@
 
 ### Core engine
 
-- [ ] Models for resources, alarms and changes
+- [ ] Models for resources, alarms and changes, each carrying a target (account and region)
 - [ ] Selectors: tags, labels and name patterns, with include and exclude
 - [ ] Reconcile with ownership, stable identity, deletion cap and dry run
 - [ ] In-memory provider that proves the engine without a cloud
@@ -49,7 +49,7 @@
 
 | Workstream | Name | Status | Plan |
 | --- | --- | --- | --- |
-| WS_01 | Design lock and config schema | ❌ Blocked on open decisions | [link](../workstreams/ws01_design_and_config.md) |
+| WS_01 | Design lock and config schema | 🔄 In Progress | [link](../workstreams/ws01_design_and_config.md) |
 | WS_02 | Project bootstrap, green gate and CI | ⬚ Not started | To write |
 | WS_03 | Models, config loading and selectors | ⬚ Not started | To write |
 | WS_04 | Reconcile engine with in-memory provider | ⬚ Not started | To write |

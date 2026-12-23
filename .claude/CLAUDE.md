@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🟡 **Design proposed, awaiting decisions OD-1 to OD-6. No product code on `main` yet.**
+> **Status**: 🔄 **Phase 01, WS_01: design nearly locked; RDS alarm catalogue drafted. No product code yet.**
 
 ---
 
@@ -13,6 +13,7 @@ AWS first, then GCP and Azure.
 
 - **`docs/references/vision.md`**: what we are building and why.
 - **`docs/references/design.md`**: architecture, the **source of truth**. Read it before any design choice.
+- **`docs/references/alarms_rds.md`**: RDS metrics, thresholds, sources and engine caveats.
 - **`docs/references/legacy.md`**: what the old code did, and the bugs we must not repeat.
 - **`docs/README.md`**: how planning works here (phase → workstream → task).
 
@@ -52,7 +53,8 @@ Every task must pass this before sign-off. _Proposed; WS_02 makes it real._
 4. Never delete when a listing failed or was incomplete.
 5. Alarm identity never contains a threshold.
 6. `core/` imports no cloud SDK.
-7. Every default threshold links to its source.
+7. Every default threshold links to its source, or is labelled as an AutoAlarms value.
+8. Every resource, alarm and event carries its account and region.
 
 ### This repo is public
 
@@ -94,11 +96,12 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 - **Reset**: old code preserved on `dev/legacy` and `dev/company-neutral`; `main` cleared.
 - **Design**: vision captured and architecture proposed in `docs/references/`.
-- **Harness**: this planning structure, hooks and the `/house-keeping` skill, ported from Quotagate.
+- **Harness and decisions**: planning structure ported from Quotagate; the user settled the main choices;
+  RDS alarms catalogued from AWS docs.
 
 **What is being worked on**:
 
-- Nothing in progress. Waiting on the open decisions below.
+- WS_01: T1 (lock the design) and T4 (RDS catalogue). Both wait on the open decisions below.
 
 **Active task trackers**:
 
@@ -106,8 +109,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. User settles OD-1 to OD-6.
-2. WS_01: lock the design and write the config schema (`docs/workstreams/ws01_design_and_config.md`).
+1. User settles OD-7 and the three choices at the end of `docs/references/alarms_rds.md`.
+2. WS_01 T2 and T3: selector rules, then the config schema.
 3. WS_02: bootstrap the Python project, green gate and CI.
 
 **Resolved decisions**:
@@ -123,12 +126,19 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   provider's recommendations.
 - **D-CHANNELS: shared modules for Teams, Discord, Slack and Telegram [DECIDED, user].**
 
-**Open decisions for user** (all block WS_01; details in `design.md`):
+- **D-FIRST: RDS is the first service [DECIDED, user].** Its engine differences make it the best test of the
+  design. _Rejected: a simpler service first._
+- **D-DEFAULT-ON: an enabled service covers every matching resource [DECIDED, user]**, with exclusions.
+  _Rejected: opt in by tag._
+- **D-THRESHOLD: where the provider gives no number, use a field-tested or agreed value [DECIDED, user]**,
+  labelled as ours. _Rejected: leave the alarm off._
+- **D-DRIFT: the weekly refresh overwrites hand edits [DECIDED, user].** _Rejected: leave them alone._
+- **D-REACH: one deployment eventually covers all configured accounts and regions; v1 covers one account
+  [DECIDED, user].** _Rejected: a deployment per account and region._
+- **D-PYTHON: the engine is written in Python [DECIDED, user].**
 
-- **OD-1 First service.** Lean: RDS, then MSK.
-- **OD-2 Coverage default.** Lean: every matching resource of an enabled service, with exclusions.
-  Alternative: opt in by tag.
-- **OD-3 Hand-edited alarms.** Lean: overwrite; config is the source of truth.
-- **OD-4 No recommended number from the provider.** Lean: alarm stays off until the user sets one.
-- **OD-5 Accounts and regions.** Lean: one account and region per deployment for v1.
-- **OD-6 Tools and licence.** Lean: Python, Terraform, Apache-2.0.
+**Open decisions for user**:
+
+- **OD-7 Installer and licence.** Lean: a Terraform module, and Apache-2.0. The engine does not depend on
+  Terraform; see "Deployment" in `design.md`. Blocks WS_02 (licence) and phase 02 (installer).
+- **RDS thresholds.** Three choices at the end of `docs/references/alarms_rds.md`. Blocks WS_01 T4.

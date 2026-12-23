@@ -19,8 +19,11 @@ resources, and more over time.
 ## What it must be
 
 - **Well tested** and **mostly idempotent**.
-- **Sensible by default**: thresholds follow the cloud provider's own recommendations.
+- **Sensible by default**: thresholds follow the cloud provider's own recommendations, or a
+  field-tested value where the provider gives none.
 - **Configurable by file**, per kind of resource: which resources to monitor (all, or a subset chosen by
   tags, labels and name patterns) and for which metrics and dimensions.
+- **One deployment, eyes everywhere**: a single deployment eventually covers every configured account and
+  region. v1 starts with one account.
 - **Shared notification channels**: MS Teams, Discord, Slack and Telegram.
 - **Truly open source**: no ties to any company.

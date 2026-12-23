@@ -8,7 +8,7 @@ create, delete and refresh code. Its bugs are **requirements** for the new tests
 
 | # | Problem | Evidence | Prevented by |
 | --- | --- | --- | --- |
-| L1 | RDS latency alarms use milliseconds, but the metric is in seconds, so they never fire. `BinLogDiskUsage` uses percent instead of bytes | Payload run; confirm the metric units in AWS docs | Unit checks per metric |
+| L1 | RDS latency alarms use milliseconds, but the metric is in seconds, so they never fire. `BinLogDiskUsage` uses percent instead of bytes | Payload run; units confirmed in AWS docs | Unit checks per metric |
 | L2 | RDS orphan cleanup reads tags that `DescribeAlarms` never returns, so it does nothing | SDK model | Invariant 3 |
 | L3 | RDS listing returns `[]` on error; with working cleanup, every alarm would look orphaned | Read | Invariant 4 |
 | L4 | Aurora cluster memory threshold becomes 0, and the connection threshold is always 80 | Run | Tests with real resource shapes |
@@ -20,6 +20,8 @@ create, delete and refresh code. Its bugs are **requirements** for the new tests
 | L10 | EC2 refresh and the MSK creation trigger are commented out | Read | Invariant 1 |
 | L11 | Notifications report only the first alarm of a batch deletion | Read | Batch test |
 | L12 | Alarms are created with tags, but the policies lack `cloudwatch:TagResource` | Read | End-to-end test with least privilege |
+| L13 | Aurora instances get a `FreeStorageSpace` alarm, a metric Aurora does not list | Read and AWS docs | Rule conditions per engine |
+| L14 | The PostgreSQL connection formula is used for every engine, overestimating MySQL and MariaDB limits | Read and AWS docs | Engine test matrix |
 
 Worth reusing: thresholds derived from instance size, metric math for CPU, storage and thread-pool
 rejection rates, tag exclusion filters, and percentages in alarm names.

@@ -1,7 +1,7 @@
 # Design
 
-> **Status**: Proposed 2026-12-23. Becomes binding when WS_01 locks it. Items marked **OD-n** are open
-> decisions tracked in `.claude/CLAUDE.md`.
+> **Status**: Proposed 2026-12-23. Becomes binding when WS_01 locks it. Remaining open decisions are
+> tracked in `.claude/CLAUDE.md`.
 
 ## One operation
 
@@ -31,9 +31,10 @@ The queue absorbs bursts, retries failures, and delays a recheck when a resource
    opts it out.
 4. **Never delete on doubt.** If a listing fails or is incomplete, skip deletions. One run may delete
    only up to a configured cap.
-5. **Stable identity.** Names derive from cloud, service, resource and rule, never the threshold.
+5. **Stable identity.** Names derive from cloud, account, region, service, resource and rule, never the threshold.
 6. **Cloud-free core.** `core/` imports no cloud SDK; providers implement its interface.
-7. **Sourced defaults.** Every default threshold links to provider documentation.
+7. **Sourced defaults.** Every default threshold links to provider documentation, or is labelled as ours.
+8. **Targeted.** Every resource, alarm and event carries its account and region.
 
 ## Structure
 
@@ -50,6 +51,56 @@ config/examples/   tests/{unit,contract,e2e}/
 
 A service plugin answers three questions: which resources exist, which events matter, and which alarms
 are recommended. GCP and Azure stay undesigned until AWS works; do not generalise early.
+
+## Reach: one deployment, eyes everywhere
+
+The goal is one deployment that covers every configured account and region.
+
+**Constraint**: a CloudWatch alarm cannot watch a metric in
+[another region](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Cross-Account-Cross-Region.html).
+So the hub decides, but each alarm is created **in the account and region where its resource lives**.
+
+```
+        hub (one account, one region)
+        engine · queue · notifier · config
+          ▲ events            │ assumes a role
+          │                   ▼
+   each target account + region
+   event forwarding rule · role · the alarms themselves
+```
+
+- **Events** reach the hub through EventBridge, which can forward across accounts and regions.
+- **Notifications** use the same path: CloudWatch publishes alarm state changes to EventBridge, so targets
+  should need no SNS topics.
+- **Targets** need only a small footprint: a forwarding rule per region and one role per account.
+
+**v1 covers one account.** To keep the door open, every resource, alarm and event carries a target
+(account and region) from the first commit, and cloud clients are only obtained through that target.
+
+## Threshold sources
+
+In order: the provider's published number, then the provider's guidance (a formula or range), then an
+AutoAlarms value from field use, clearly labelled. The user's config overrides all three. The first
+catalogue is [alarms_rds.md](alarms_rds.md).
+
+## Service rules
+
+A service declares its alarms as data: metric, unit, threshold and the **conditions** under which the rule
+applies (engine, role, level, features). RDS needs this most and drives the design.
+
+## Deployment
+
+The engine is Python and knows nothing about Terraform. Something still has to create the function, queue,
+event rules and permissions in the user's account; that is the installer's job.
+
+| Option | For | Against |
+| --- | --- | --- |
+| **Terraform module** (lean) | Widely used, works on all three clouds, already proven with the original tool | User needs Terraform |
+| CloudFormation | One click, no tools; StackSets can roll the target footprint out to many accounts | AWS only |
+| Own CLI | Nicest experience | We would maintain an installer |
+
+Being on the Terraform Registry is a distribution bonus, not the reason. CloudFormation is a good later
+addition for multi-account targets.
 
 ## Configuration
 
@@ -80,16 +131,9 @@ To settle in WS_01: override precedence, where the file is stored, and how secre
 
 Shows planned changes and an estimated alarm cost without writing anything.
 
-## Open decisions
+## Decisions
 
-| ID   | Question                                  | Lean                                         | Alternative                                    |
-| ---- | ----------------------------------------- | -------------------------------------------- | ---------------------------------------------- |
-| OD-1 | First service?                            | RDS (hardest, so it tests the design)        | ElastiCache or MSK (simpler)                   |
-| OD-2 | Which resources are covered by default?   | All of an enabled service, with exclusions   | Opt in by tag: cheaper, easy to forget         |
-| OD-3 | Someone hand-edits one of our alarms?     | Overwrite it                                 | Detect and leave it, risking drift             |
-| OD-4 | Provider gives no number for a metric?    | Off until the user sets one                  | Ship our own number, clearly labelled          |
-| OD-5 | Accounts and regions in v1?               | One of each per deployment                   | Multi-account from the start                   |
-| OD-6 | Tools and licence?                        | Python, Terraform, Apache-2.0                | MIT; other languages                           |
+Settled and open decisions are in `.claude/CLAUDE.md`.
 
 ## Known facts and unknowns
 
@@ -97,10 +141,11 @@ Shows planned changes and an estimated alarm cost without writing anything.
 | --- | --- | --- |
 | Updating an alarm | `PutMetricAlarm` replaces the whole configuration and ignores tags on existing alarms | AWS SDK docs |
 | Reading ownership | `DescribeAlarms` does not return tags | AWS SDK model |
-| Finding owned alarms | The Resource Groups Tagging API lists CloudWatch alarms as supported | Search summary; **test it** |
+| Finding owned alarms | The [Resource Groups Tagging API](https://docs.aws.amazon.com/resourcegroupstagging/latest/APIReference/Welcome.html) supports CloudWatch alarms; how fast new tags appear is unknown | AWS docs; **test the delay** |
 | Tag permission | Creating an alarm with tags needs `cloudwatch:TagResource` | AWS SDK docs |
 | MSK readiness | A [re:Post answer](https://repost.aws/questions/QUYfv35JbUQiOXT2sBLyMKVQ/eventbridge-event-patterns-for-msk-and-eks) says no state-change event is emitted | May be outdated; **test it** |
-| Recommended alarms | AWS publishes [a list](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html), plus pages for [MSK](https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-cw-alarms.html) and [OpenSearch](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cloudwatch-alarms.html) | Pages not yet read in full |
+| Recommended alarms | AWS's [list](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html) covers RDS, ElastiCache and EC2, not MSK or OpenSearch, which have [their](https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-cw-alarms.html) [own pages](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cloudwatch-alarms.html) | AWS docs |
+| Hand edits | CloudWatch [publishes an event](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-and-eventbridge.html) when an alarm's configuration changes | AWS docs |
 | Cost | About $0.10 per standard alarm metric per month in US East | Third-party sources; check [pricing](https://aws.amazon.com/cloudwatch/pricing/) |
 
 Similar tool: [amazon-cloudwatch-auto-alarms](https://github.com/aws-samples/amazon-cloudwatch-auto-alarms)
