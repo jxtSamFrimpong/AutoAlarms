@@ -27,5 +27,4 @@ dist/
 build/
 
 # Local tooling
-.claude/
-claude.md
+.claude/settings.local.json
