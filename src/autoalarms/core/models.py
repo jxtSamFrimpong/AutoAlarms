@@ -34,6 +34,8 @@ class Resource:
     """Name of the resource this one is part of. Patterns for the parent also match this one."""
     has_parts: bool = True
     """False if this kind of resource normally has parts, such as brokers, but this one has none."""
+    changing: bool = False
+    """True while a change is under way. Its alarms are kept up to date, and checked again later."""
 
     @property
     def key(self) -> "ResourceKey":

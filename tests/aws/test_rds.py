@@ -216,8 +216,8 @@ def test_hardware_unknown_to_ec2_skips_alarms_but_an_error_does_not(rds, service
 
 def test_oracle_class_with_extra_memory(service):
     one = service()
-    plain = one._capacity(HOME, "db.r5.4xlarge")
-    double = one._capacity(HOME, "db.r5.4xlarge.tpc2.mem2x")
+    plain = one._hardware.capacity(HOME, "db.r5.4xlarge")
+    double = one._hardware.capacity(HOME, "db.r5.4xlarge.tpc2.mem2x")
     assert double.memory_bytes == 2 * plain.memory_bytes
 
 

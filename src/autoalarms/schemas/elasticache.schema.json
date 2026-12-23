@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AutoAlarms ElastiCache configuration",
+  "$defs": {
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Replication group, cluster or serverless cache names, which also match their nodes, or single nodes. * matches any characters, ? matches one."
+        },
+        "tags": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "description": "Tag key to accepted value patterns. [\"*\"] accepts any value."
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "engine": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "valkey",
+              "redis",
+              "memcached"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "minProperties": 1,
+      "description": "Every condition given must match. Within one condition, any listed value may match."
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "warning": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "description": "An earlier alarm with severity warning. Off by default."
+        }
+      },
+      "minProperties": 1
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 90; 45 on small Valkey and Redis nodes."
+        },
+        "engine_cpu": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 90. Suggested warning: 60."
+        },
+        "memory_used": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 70."
+        },
+        "memory_pressure": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: 1 means yes. Default 1."
+        },
+        "evictions": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count per minute. Default 1."
+        },
+        "connections": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count. Default 1000."
+        },
+        "new_connections": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count per minute. Default 50."
+        },
+        "replication_lag": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: milliseconds. Default 50."
+        },
+        "traffic_managed": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: 1 means yes. Default 1."
+        },
+        "throttled": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count per minute. Default 1."
+        },
+        "storage_used": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of your limit. Default 80."
+        }
+      },
+      "minProperties": 1
+    },
+    "custom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "statistic",
+        "comparison",
+        "threshold"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "node",
+            "serverless"
+          ],
+          "default": "node"
+        },
+        "statistic": {
+          "type": "string",
+          "pattern": "^(Average|Sum|Minimum|Maximum|SampleCount|p\\d{1,2}(\\.\\d+)?)$"
+        },
+        "comparison": {
+          "enum": [
+            ">",
+            ">=",
+            "<",
+            "<="
+          ]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Extra dimensions. The resource identifier is added automatically."
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "warning"
+          ],
+          "default": "critical"
+        },
+        "when_missing": {
+          "enum": [
+            "ignore",
+            "ok",
+            "alarm",
+            "missing"
+          ],
+          "default": "missing"
+        }
+      },
+      "description": "An alarm on any metric this service publishes, in the metric's own CloudWatch unit."
+    },
+    "customChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Fields to change on an alarm defined in custom_alarms.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "statistic": {
+          "type": "string",
+          "pattern": "^(Average|Sum|Minimum|Maximum|SampleCount|p\\d{1,2}(\\.\\d+)?)$"
+        },
+        "comparison": {
+          "enum": [
+            ">",
+            ">=",
+            "<",
+            "<="
+          ]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "warning"
+          ]
+        },
+        "when_missing": {
+          "enum": [
+            "ignore",
+            "ok",
+            "alarm",
+            "missing"
+          ]
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "enabled"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "select": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/match"
+          },
+          "minItems": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/match"
+          },
+          "minItems": 1
+        }
+      },
+      "minProperties": 1
+    },
+    "alarms": {
+      "$ref": "#/$defs/rules"
+    },
+    "custom_alarms": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/custom"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "match"
+        ],
+        "properties": {
+          "match": {
+            "$ref": "#/$defs/match"
+          },
+          "alarms": {
+            "$ref": "#/$defs/rules"
+          },
+          "custom_alarms": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/customChange"
+            }
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "alarms"
+            ]
+          },
+          {
+            "required": [
+              "custom_alarms"
+            ]
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        },
+        "warning": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names for reports about AutoAlarms' own work. Defaults to the warning channels."
+        }
+      },
+      "minProperties": 1
+    }
+  }
+}

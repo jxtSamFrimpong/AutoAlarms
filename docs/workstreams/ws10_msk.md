@@ -27,6 +27,7 @@
 
 ## Known gaps
 
+- ~~Brokers added to a cluster waited for the weekly refresh.~~ Fixed in WS_11.
 - Express brokers have throughput limits per size. AWS recommends no alarm for them, and neither do we yet.
 
 - MSK events depend on CloudTrail being on in each region, and AWS calls their delivery best effort. The weekly refresh

@@ -44,6 +44,10 @@ resource "aws_iam_role_policy" "function" {
         Action = [
           "cloudwatch:DescribeAlarms",
           "ec2:DescribeInstanceTypes",
+          "elasticache:DescribeCacheClusters",
+          "elasticache:DescribeReplicationGroups",
+          "elasticache:DescribeServerlessCaches",
+          "elasticache:ListTagsForResource",
           "kafka:ListClustersV2",
           "kafka:ListNodes",
           "rds:DescribeDBClusters",

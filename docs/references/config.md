@@ -22,7 +22,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 | --- | --- | --- |
 | `name` | Resource name | `["payments-*"]` |
 | `tags` | Tag values; `["*"]` means any value | `{ env: [prod, staging] }` |
-| `engine` | Database engine (RDS only) | `[postgres]` |
+| `engine` | Engine (RDS and ElastiCache) | `[postgres]` |
 | `broker_type` | `standard`, `express` or `serverless` (MSK only) | `[standard]` |
 | `regions` | Region | `[eu-west-1]` |
 
@@ -34,6 +34,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 6. When a resource stops matching, its alarms become obsolete (see below).
 7. For Aurora, a cluster and its instances are matched separately.
 8. For MSK, a cluster's name and tags also match its brokers. Name one broker as `orders/1`.
+9. For ElastiCache, a replication group's name and tags also match its nodes, such as `shop-001`.
 
 ## Choosing alarms
 
@@ -117,6 +118,25 @@ overrides:
   - match: { broker_type: [serverless] }
     custom_alarms: { broker_only_alarm: { enabled: false } }
 ```
+
+### ElastiCache alarms
+
+| Alarm | Unit | Default | On each |
+| --- | --- | --- | --- |
+| `cpu` | percent | 90; 45 on small Valkey and Redis nodes | node |
+| `engine_cpu` | percent | 90 | node |
+| `memory_used` | percent | 70 | node |
+| `memory_pressure` | 1 means yes | 1 | node |
+| `evictions` | count per minute | 1 | node |
+| `connections` | count | 1,000 | node |
+| `new_connections` | count per minute | 50 | node |
+| `replication_lag` | milliseconds | 50 | node |
+| `traffic_managed` | 1 means yes | 1 | node |
+| `throttled` | count per minute | 1 | serverless |
+| `storage_used` | percent of your limit | 80 | serverless |
+
+Some of these apply only to certain engines and sizes. Sources and conditions are in
+[alarms_elasticache.md](alarms_elasticache.md). Custom alarms are for each node unless they say `level: serverless`.
 
 ### All services
 

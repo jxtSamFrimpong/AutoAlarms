@@ -6,15 +6,21 @@ from pathlib import Path
 
 import pytest
 
-from autoalarms.providers.aws.services import msk_rules, rds_rules
+from autoalarms.providers.aws.services import elasticache_rules, msk_rules, rds_rules
 
 ROOT = Path(__file__).parents[2]
-SERVICES = {"rds": rds_rules.DEFINITIONS, "msk": msk_rules.DEFINITIONS}
+SERVICES = {
+    "RDS": rds_rules.DEFINITIONS,
+    "MSK": msk_rules.DEFINITIONS,
+    "ElastiCache": elasticache_rules.DEFINITIONS,
+}
 
 
 @pytest.mark.parametrize("service", SERVICES)
 def test_schema(service):
-    schema = json.loads((ROOT / f"src/autoalarms/schemas/{service}.schema.json").read_text())
+    schema = json.loads(
+        (ROOT / f"src/autoalarms/schemas/{service.lower()}.schema.json").read_text()
+    )
     described = {
         name: float(re.search(r"Default (-?\d+)", rule["description"])[1])
         for name, rule in schema["$defs"]["rules"]["properties"].items()
@@ -25,7 +31,7 @@ def test_schema(service):
 @pytest.mark.parametrize("service", SERVICES)
 def test_user_guide(service):
     text = (ROOT / "docs/references/config.md").read_text()
-    section = text.split(f"### {service.upper()} alarms\n")[1].split("\n#")[0]
+    section = text.split(f"### {service} alarms\n")[1].split("\n#")[0]
     rows = re.findall(r"^\| `(\w+)` \| [^|]+ \| (-?[\d,]+)", section, re.M)
     documented = {name: float(value.replace(",", "")) for name, value in rows}
     assert documented == {d.id: d.threshold for d in SERVICES[service]}

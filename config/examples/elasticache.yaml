@@ -1,0 +1,14 @@
+version: 1
+enabled: true
+
+alarms:
+  engine_cpu:
+    warning: { enabled: true } # at 60 percent
+  memory_used: { threshold: 80 }
+
+overrides:
+  # A cache that is meant to be full and to evict old keys.
+  - match: { name: ["page-cache"] }
+    alarms:
+      memory_used: { enabled: false }
+      evictions: { enabled: false }

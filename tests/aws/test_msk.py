@@ -81,6 +81,10 @@ def run(aws, store):
     return go
 
 
+def broker(number):
+    return ResourceKey("broker", f"orders/{number}")
+
+
 def alarms(store):
     """{(resource, alarm): spec}"""
     found = {}
@@ -121,9 +125,14 @@ def test_a_cluster_from_creation_to_deletion(kafka, run, store):
     assert alarms(store) == {}
     kafka.states["orders"] = "ACTIVE"
     assert run().created
-    for state in ("UPDATING", "HEALING", "MAINTENANCE", "REBOOTING_BROKER"):
+    for state in ("HEALING", "MAINTENANCE", "REBOOTING_BROKER"):
         kafka.states["orders"] = state
-        assert run().writes == 0, state
+        report = run()
+        assert (report.writes, report.not_ready) == (0, []), state
+    kafka.states["orders"] = "UPDATING"  # brokers are being added, but are not listed yet
+    report = run()
+    assert report.not_ready == [ResourceKey("cluster", "orders"), *map(broker, (1, 2, 3))]
+    assert (report.writes, len(report.unchanged)) == (0, 16)
     kafka.states["orders"] = "DELETING"
     assert run().not_ready
     kafka.delete("orders")
@@ -162,7 +171,7 @@ def test_a_custom_alarm_that_cannot_reach_a_serverless_cluster_is_reported(kafka
     kafka.create(brokers=[1])
     kafka.serverless("light")
     [problem] = run(LAG, problems=1).problems
-    assert problem.startswith("light: custom alarm lag is for each broker")
+    assert problem.startswith("light: custom alarm lag does not reach it")
     assert "level: cluster" in problem
     off = "{ match: { broker_type: [serverless] }, custom_alarms: { lag: { enabled: false } } }"
     run(LAG + f"overrides: [{off}]\n")

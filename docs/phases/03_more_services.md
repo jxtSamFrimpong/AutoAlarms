@@ -11,7 +11,7 @@
 | Workstream | Name | Status |
 | --- | --- | --- |
 | [WS_10](../workstreams/ws10_msk.md) | MSK | ✅ Completed |
-| WS_11 | ElastiCache | ⬚ Not started |
+| [WS_11](../workstreams/ws11_elasticache.md) | ElastiCache | ✅ Completed |
 | WS_12 | OpenSearch | ⬚ Not started |
 | WS_13 | EC2 | ⬚ Not started |
 

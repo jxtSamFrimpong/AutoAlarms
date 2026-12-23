@@ -29,6 +29,23 @@ MSK_CALLS = frozenset(
         *("TagResource", "UntagResource"),
     }
 )
+ELASTICACHE_CALLS = frozenset(
+    {
+        *("CreateCacheCluster", "DeleteCacheCluster", "ModifyCacheCluster"),
+        *("CreateReplicationGroup", "DeleteReplicationGroup", "ModifyReplicationGroup"),
+        *("ModifyReplicationGroupShardConfiguration", "IncreaseReplicaCount"),
+        *("DecreaseReplicaCount", "AddTagsToResource", "RemoveTagsFromResource"),
+        *("CreateServerlessCache", "DeleteServerlessCache", "ModifyServerlessCache"),
+    }
+)
+ELASTICACHE_NEWS = frozenset({"Cache Created", "Cache Updated", "Cache Deleted"})
+_REGIONAL = {
+    "aws.elasticache": ("elasticache", ELASTICACHE_CALLS),
+    "aws.kafka": ("msk", MSK_CALLS),
+    "aws.kafka-cluster": ("msk", MSK_CALLS),
+}
+"""Services that are checked a region at a time, and the API calls worth reacting to."""
+_CACHE_KINDS = {"cluster", "replicationgroup", "serverlesscache"}
 _RDS_KINDS = {"db": "instance", "cluster": "cluster"}
 
 
@@ -44,9 +61,12 @@ def jobs_from(
     if refresh or config_changed:
         return [Job(s, Target(account, r)) for r in regions for s in services]
 
-    msk_call = source in ("aws.kafka", "aws.kafka-cluster") and detail.get("eventName") in MSK_CALLS
-    if msk_call and not detail.get("errorCode"):
-        return _known([Job("msk", _origin(event))], account, regions)
+    if source in _REGIONAL:
+        service, calls = _REGIONAL[source]
+        called = detail.get("eventName") in calls and not detail.get("errorCode")
+        if called or kind in ELASTICACHE_NEWS:
+            return _known([Job(service, _origin(event))], account, regions)
+        return []
 
     arns: list[str] = []
     if source == "aws.rds" and detail.get("EventID") in RDS_EVENT_IDS:
@@ -67,7 +87,7 @@ def _known(jobs: Iterable[Job | None], account: str, regions: Sequence[str]) -> 
 
 
 def _origin(event: Mapping[str, Any]) -> Target:
-    detail = event["detail"]
+    detail = event.get("detail") or {}
     account = detail.get("recipientAccountId") or event.get("account", "")
     return Target(account, detail.get("awsRegion") or event.get("region", ""))
 
@@ -78,6 +98,8 @@ def _job(arn: str) -> Job | None:
     parts = arn.split(":", 6)
     if len(parts) == 6 and parts[2] == "kafka" and parts[5].startswith("cluster/"):
         return Job("msk", Target(parts[4], parts[3]))
+    if len(parts) == 7 and parts[2] == "elasticache" and parts[5] in _CACHE_KINDS:
+        return Job("elasticache", Target(parts[4], parts[3]))
     if len(parts) != 7 or parts[2] != "rds" or parts[5] not in _RDS_KINDS:
         return None
     key = ResourceKey(_RDS_KINDS[parts[5]], parts[6])

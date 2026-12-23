@@ -1,7 +1,6 @@
 """Watch RDS and Aurora."""
 
 import math
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -12,6 +11,7 @@ from autoalarms.core.models import AlarmSettings, AlarmSpec, Resource, ResourceK
 from autoalarms.core.ports import Listing, NotReady
 from autoalarms.providers.aws.clients import Clients
 from autoalarms.providers.aws.services.definitions import built_in, custom, rules_for
+from autoalarms.providers.aws.services.hardware import Hardware
 from autoalarms.providers.aws.services.rds_rules import BY_ID, DEFINITIONS, GIB, Facts
 
 ENGINES = ("postgres", "mysql", "mariadb", "sqlserver", "oracle", "db2")
@@ -33,13 +33,6 @@ class Database(Resource):
     writer_class: str | None = None
 
 
-@dataclass(frozen=True)
-class Capacity:
-    memory_bytes: float
-    vcpus: int
-    network_bytes: float | None
-
-
 class Rds:
     """Implements the Service port. Use a new object per run: it remembers what it looks up."""
 
@@ -47,7 +40,7 @@ class Rds:
 
     def __init__(self, clients: Clients) -> None:
         self._clients = clients
-        self._capacities: dict[tuple[Target, str], Capacity | None] = {}
+        self._hardware = Hardware(clients)
         self._parameters: dict[tuple[Target, str], dict[str, str]] = {}
         self._facts: dict[tuple[Target, ResourceKey], Facts] = {}
 
@@ -141,7 +134,7 @@ class Rds:
             raise NotReady
         if db.kind == "cluster":
             known = db.writer_class and db.writer_class != SERVERLESS
-            writer = self._capacity(db.target, db.writer_class or "") if known else None
+            writer = self._hardware.capacity(db.target, db.writer_class or "") if known else None
             return Facts("cluster", engine, network_bytes=writer.network_bytes if writer else None)
 
         raw, cluster = db.raw, db.cluster
@@ -149,7 +142,9 @@ class Rds:
             raise NotReady  # The cluster appeared or vanished while we were looking.
         serverless = raw["DBInstanceClass"] == SERVERLESS
         scaling = (cluster or {}).get("ServerlessV2ScalingConfiguration", {})
-        capacity = None if serverless else self._capacity(db.target, raw["DBInstanceClass"])
+        capacity = (
+            None if serverless else self._hardware.capacity(db.target, raw["DBInstanceClass"])
+        )
         if serverless:
             memory = scaling["MaxCapacity"] * 2 * GIB if "MaxCapacity" in scaling else None
         else:
@@ -168,31 +163,6 @@ class Rds:
             vcpus=capacity.vcpus if capacity else None,
             max_connections=self._max_connections(db, memory, scaling.get("MinCapacity")),
         )
-
-    def _capacity(self, target: Target, instance_class: str) -> Capacity | None:
-        """Look the class up in EC2, which knows the hardware. None if EC2 has no such type."""
-        key = (target, instance_class)
-        if key not in self._capacities:
-            # Some Oracle classes add options, as in db.r5.4xlarge.tpc2.mem2x: twice the memory.
-            family, size, *options = instance_class.removeprefix("db.").split(".")
-            extra = next((int(o[3:-1]) for o in options if re.fullmatch(r"mem\dx", o)), 1)
-            try:
-                [found] = self._clients.get("ec2", target).describe_instance_types(
-                    InstanceTypes=[f"{family}.{size}"]
-                )["InstanceTypes"]
-            except ClientError as error:
-                if error.response["Error"]["Code"] != "InvalidInstanceType":
-                    raise
-                self._capacities[key] = None
-            else:
-                cards = found.get("NetworkInfo", {}).get("NetworkCards", ())
-                gigabits = sum(c.get("BaselineBandwidthInGbps", 0) for c in cards)
-                self._capacities[key] = Capacity(
-                    memory_bytes=found["MemoryInfo"]["SizeInMiB"] * 1024**2 * extra,
-                    vcpus=found["VCpuInfo"]["DefaultVCpus"],
-                    network_bytes=gigabits * 1e9 / 8 or None,
-                )
-        return self._capacities[key]
 
     def _max_connections(
         self, db: Database, memory: float | None, min_acu: float | None

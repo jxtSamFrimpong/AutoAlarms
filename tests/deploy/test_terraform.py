@@ -18,7 +18,7 @@ import boto3
 import pytest
 from moto.server import ThreadedMotoServer
 
-from autoalarms.providers.aws.events import MSK_CALLS, RDS_EVENT_IDS
+from autoalarms.providers.aws.events import ELASTICACHE_CALLS, MSK_CALLS, RDS_EVENT_IDS
 
 ROOT = Path(__file__).parents[2]
 MODULE = ROOT / "deploy/aws/terraform"
@@ -227,9 +227,9 @@ def test_tag_changes_arrive_in_both_forms(deployed):
     assert deployed.work()["handled"] == 0
 
 
-def test_msk_events_arrive(deployed):
+def test_msk_and_elasticache_events_arrive(deployed):
     deployed.work()
-    for name in ("msk_cluster_created", "tag_change_msk"):
+    for name in ("msk_cluster_created", "tag_change_msk", "elasticache_group_modified"):
         deployed.happen(name)
         assert deployed.work()["handled"] == 2, name
 
@@ -290,6 +290,10 @@ def test_other_regions_forward_the_same_events(deployed):
 
 def test_the_rules_and_the_function_agree_on_events():
     text = (MODULE / "events.tf").read_text()
-    msk = text.split("msk = {")[1].split("tags = {")[0]
-    assert set(re.findall(r'"([A-Z][A-Za-z0-9]+)"', msk)) == MSK_CALLS
+
+    def calls(start, end):
+        return set(re.findall(r'"([A-Z][A-Za-z0-9]+)"', text.split(start)[1].split(end)[0]))
+
+    assert calls("msk = {", "elasticache = {") == MSK_CALLS
+    assert calls("elasticache = {", "elasticache-news = {") == ELASTICACHE_CALLS
     assert set(re.findall(r"RDS-EVENT-\d+", text)) == RDS_EVENT_IDS

@@ -24,9 +24,25 @@ locals {
         "TagResource", "UntagResource",
       ] }
     }
+    elasticache = {
+      source      = ["aws.elasticache"]
+      detail-type = ["AWS API Call via CloudTrail"]
+      detail = { eventName = [
+        "CreateCacheCluster", "DeleteCacheCluster", "ModifyCacheCluster",
+        "CreateReplicationGroup", "DeleteReplicationGroup", "ModifyReplicationGroup",
+        "ModifyReplicationGroupShardConfiguration", "IncreaseReplicaCount", "DecreaseReplicaCount",
+        "CreateServerlessCache", "DeleteServerlessCache", "ModifyServerlessCache",
+        "AddTagsToResource", "RemoveTagsFromResource",
+      ] }
+    }
+    elasticache-news = {
+      source      = ["aws.elasticache"]
+      detail-type = ["Cache Created", "Cache Updated", "Cache Deleted"]
+    }
     tags = {
       source = ["aws.tag"]
       resources = [
+        { prefix = "arn:${local.partition}:elasticache:" },
         { prefix = "arn:${local.partition}:kafka:" },
         { prefix = "arn:${local.partition}:rds:" },
       ]

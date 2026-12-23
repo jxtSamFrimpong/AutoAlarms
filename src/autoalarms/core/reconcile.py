@@ -94,6 +94,8 @@ def reconcile(
             undecided.add(resource.key)
         else:
             desired.update({spec.name: spec for spec in specs})
+            if resource.changing:
+                report.not_ready.append(resource.key)
             if settings.enabled:
                 report.problems += unreachable(settings, resource)
 

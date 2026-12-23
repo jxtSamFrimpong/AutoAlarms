@@ -77,6 +77,7 @@ class Msk:
                 attributes={"broker_type": kind},
                 parent=name if level == "broker" else "",
                 has_parts=kind != "serverless",
+                changing=state == "UPDATING",
             )
             self._facts[target, made.key] = facts
             return made

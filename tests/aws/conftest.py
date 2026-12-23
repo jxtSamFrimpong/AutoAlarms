@@ -1,10 +1,13 @@
 import boto3
+import moto_gaps
 import pytest
 from moto import mock_aws
 
 from autoalarms.core.models import Target
 from autoalarms.providers.aws.alarms import CloudWatchAlarms
 from autoalarms.providers.aws.clients import Clients
+
+moto_gaps.fill()
 
 HOME = Target("123456789012", "eu-west-1")
 
@@ -22,6 +25,7 @@ def aws(monkeypatch):
     for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
         monkeypatch.setenv(name, "testing")
     monkeypatch.delenv("AWS_PROFILE", raising=False)
+    moto_gaps.SERVERLESS_CACHES.clear()
     with mock_aws():
         yield boto3.Session()
 

@@ -6,6 +6,7 @@ Runs in its own process, with the unpacked function package first on the path.
 import json
 import os
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import boto3
@@ -16,6 +17,10 @@ from autoalarms.notify import channels
 from autoalarms.providers.aws import worker
 
 package, account = sys.argv[1:]
+sys.path.append(str(Path(__file__).parents[1]))
+import moto_gaps  # noqa: E402
+
+moto_gaps.fill()
 assert autoalarms.__file__.startswith(package)
 assert sys.modules["yaml"].__file__.startswith(package)
 assert sys.modules["jsonschema"].__file__.startswith(package)
