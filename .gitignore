@@ -28,3 +28,6 @@ build/
 
 # Local tooling
 .claude/settings.local.json
+
+# Terraform lock files belong to the deployments that use the module, not to the module
+.terraform.lock.hcl

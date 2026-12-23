@@ -28,6 +28,7 @@ def test_an_alarm_that_fired():
     assert message.text.startswith("shop: CPU has been busy")
     assert "5 out of the last 5" in message.text
     assert dict(message.facts)["Region"] == "eu-west-1"
+    assert dict(message.facts)["Account"] == "123456789012"
     assert message.link.endswith("alarm/autoalarms%2Frds%2Finstance%2Fshop%2Fcpu%2Fcritical")
 
 

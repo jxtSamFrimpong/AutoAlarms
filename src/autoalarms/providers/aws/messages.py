@@ -41,7 +41,8 @@ def about_alarm(event: Mapping[str, Any], prefix: str) -> tuple[str, Severity, M
         facts=(
             ("Resource", f"{service} {kind} {name}"),
             ("Severity", severity.value),
-            ("Account", event["account"]),
+            # arn:aws:cloudwatch:eu-west-1:123456789012:alarm:NAME
+            ("Account", event["resources"][0].split(":")[4]),
             ("Region", region),
         ),
         link=_console(region, detail["alarmName"]),

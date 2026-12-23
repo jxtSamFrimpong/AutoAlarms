@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 02: alarms and chat messages work in moto (WS_08). Next: the Terraform module (WS_09).**
+> **Status**: 🔄 **Phase 02 built and deployable (WS_09). Next: the first real deployment, by the user.**
 
 ---
 
@@ -34,10 +34,12 @@ This file is the _working state_. When it disagrees with `design.md` on architec
 make setup   # once per clone, inside a virtualenv; also enables the pre-push secret scan
 make check   # the gate: ruff, mypy strict, pytest
 make fix     # formatting and safe lint fixes
+make test-deploy   # about two minutes; needs Terraform. Deploys the module to an emulated AWS
 ```
 
 Every task must pass `make check` before sign-off, with no test-count regression. CI runs the same.
-Terraform checks join when the module exists.
+Run
+`make test-deploy` too when the module, the worker or the package changes.
 
 ---
 
@@ -101,8 +103,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 - **Phase 01 (WS_01 to WS_05)**: config format, config engine, reconcile engine and CloudWatch alarm store, all
   tested without an AWS account.
-- **WS_06 and WS_07**: the RDS service with 22 engine-aware alarms, and the queue-driven Lambda that runs it.
-- **WS_08**: Teams, Slack, Discord and Telegram messages, on `dev/ws08-messages`.
+- **WS_06 to WS_08**: the RDS service with 22 engine-aware alarms, the queue-driven Lambda, and chat messages.
+- **WS_09**: Terraform module, deployment test and release workflow, on `dev/ws09-terraform`.
 
 **What is being worked on**:
 
@@ -114,8 +116,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. WS_09: Terraform module (`docs/phases/02_rds.md`). Requirements are listed in the WS_06 to WS_08 specs.
-2. First real deployment, checked by the user.
+1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
+2. Phase 03: MSK, ElastiCache, OpenSearch and EC2.
 
 **Resolved decisions**:
 
