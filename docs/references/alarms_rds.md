@@ -56,7 +56,7 @@ Period is 60 seconds. "N/N" is datapoints to alarm / evaluation periods.
 | `AuroraBinlogReplicaLag` | Cluster, `Role=WRITER` | Aurora MySQL | <= -1 (error state) | 2/2 | AWS |
 | `RollbackSegmentHistoryListLength` | Instance | Aurora MySQL | > 1,000,000 | 5/5 | AWS |
 | `BlockedTransactions` | Instance | Aurora MySQL | > 5% of active transactions | 5/5 | AWS guidance |
-| `AuroraReplicaLag` (**milliseconds**) | Instance | Replicas, both | > 1000 | 2/2 | AutoAlarms |
+| `AuroraReplicaLag` (**milliseconds**) | Instance | Both, in clusters with readers | > 1000 | 2/2 | AutoAlarms |
 
 ## Engine caveats
 
@@ -90,6 +90,19 @@ RDS publishes its own events when work has **finished**, unlike API-call events,
 | `RDS-EVENT-0014` | Instance class change finished |
 | `RDS-EVENT-0017`, `RDS-EVENT-0218` | Storage change finished (manual, autoscaling) |
 | `RDS-EVENT-0092` | Parameter group updated (may change the connection limit) |
+
+## How percentages become numbers
+
+| Percent of | Taken from |
+| --- | --- |
+| Memory, vCPUs, network bandwidth | EC2's description of the instance class; for serverless, 2 GiB per maximum ACU |
+| Allocated storage | The database itself |
+| Connections | The user's parameter group, otherwise the default formula above, less an estimate of RDS's own memory |
+| Local storage | Estimated as twice the memory |
+| Cluster volume | 128 TiB |
+
+If a limit is unknown, the alarm is not created and the log says so. The estimates are explained in
+[WS_06](../workstreams/ws06_rds_service.md).
 
 ## Warnings
 

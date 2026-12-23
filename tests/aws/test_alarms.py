@@ -43,6 +43,11 @@ def many(count):
         {"severity": Severity.WARNING},
         {"description": ""},
         {"dimensions": {}},
+        {
+            "statistic": "Average",
+            "expression": "100 * a / b",
+            "inputs": {"a": "ReadLatency", "b": "Other"},
+        },
         *({"comparison": c} for c in (">", ">=", "<", "<=")),
         *({"when_missing": m} for m in ("ignore", "ok", "alarm", "missing")),
     ],
@@ -99,6 +104,23 @@ def test_alarm_turned_into_metric_math_is_noticed(store, cloudwatch):
         Tags=[{"Key": k, "Value": v} for k, v in store.tags_for(HOME, SPEC).items()],
     )
     assert listed(store)[SPEC.name].spec != SPEC
+
+
+def test_formula_with_mixed_inputs_is_noticed(store, cloudwatch):
+    spec = replace(
+        SPEC, statistic="Average", expression="a + b", inputs={"a": "ReadLatency", "b": "Other"}
+    )
+    store.put(HOME, spec)
+    raw = cloudwatch.describe_alarms()["MetricAlarms"][0]
+    raw["Metrics"][2]["MetricStat"]["Period"] = 300
+    cloudwatch.put_metric_alarm(
+        AlarmName=spec.name,
+        ComparisonOperator=raw["ComparisonOperator"],
+        EvaluationPeriods=raw["EvaluationPeriods"],
+        Threshold=raw["Threshold"],
+        Metrics=raw["Metrics"],
+    )
+    assert listed(store)[SPEC.name].spec != spec
 
 
 def test_alarms_without_our_tag_are_not_ours(store, cloudwatch):

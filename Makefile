@@ -14,7 +14,7 @@ types:
 	mypy
 
 test:
-	pytest
+	pytest -n auto
 
 fix: ## Apply formatting and safe lint fixes
 	ruff check --fix .

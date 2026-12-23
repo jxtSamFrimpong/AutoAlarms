@@ -49,7 +49,7 @@ docs/
 | Phase | Goal                                                              | Status      |
 | ----- | ----------------------------------------------------------------- | ----------- |
 | 01    | [Foundation](phases/01_foundation.md): design, config, core engine | ✅          |
-| 02    | [RDS end to end](phases/02_rds.md), with Teams and Slack          | ⬚           |
+| 02    | [RDS end to end](phases/02_rds.md), with Teams and Slack          | 🔄           |
 | 03    | Remaining AWS services, plus Discord and Telegram                 | ⬚           |
 | 04    | Dashboards per kind of resource                                   | ⬚           |
 | 05    | Hardening, docs and v1.0                                          | ⬚           |

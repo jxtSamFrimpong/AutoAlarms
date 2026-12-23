@@ -31,6 +31,6 @@ Event handling moved to phase 02, where the RDS events give it something real to
 
 ## Known gaps
 
-- `AlarmSpec` holds a single metric. `blocked_transactions` (RDS) and CPU (MSK) need metric math.
+- ~~Single metric per alarm.~~ Formulas were added in WS_06.
 - v1 refuses other accounts. Adding them means assuming a role in `clients.py`.
 - Untested against real AWS: throttling limits, tag delay and the exact permissions.

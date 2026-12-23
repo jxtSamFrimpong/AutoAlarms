@@ -86,6 +86,10 @@ class AlarmSpec:
     when_missing: str
     severity: Severity
     description: str
+    expression: str = ""
+    """If set, the alarm watches this formula over ``inputs`` instead of ``metric`` alone."""
+    inputs: Mapping[str, str] = field(default_factory=dict)
+    """Formula variable to metric name. Variable ``a`` is always ``metric``."""
 
 
 @dataclass(frozen=True)

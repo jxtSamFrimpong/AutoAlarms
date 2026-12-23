@@ -52,23 +52,18 @@ class CloudWatchAlarms:
         }
 
     def put(self, target: Target, spec: AlarmSpec) -> None:
-        percentile = spec.statistic.startswith("p")
         # No Unit: CloudWatch ignores data in any other unit, so a wrong one silences the alarm.
         self._cloudwatch(target).put_metric_alarm(
             AlarmName=spec.name,
             AlarmDescription=spec.description,
-            Namespace=spec.namespace,
-            MetricName=spec.metric,
-            Dimensions=[{"Name": k, "Value": v} for k, v in spec.dimensions.items()],
             ComparisonOperator=_COMPARISONS[spec.comparison],
             Threshold=spec.threshold,
-            Period=spec.period,
             EvaluationPeriods=spec.evaluation_periods,
             DatapointsToAlarm=spec.datapoints_to_alarm,
             TreatMissingData=_MISSING[spec.when_missing],
             # Applied on creation only; AWS ignores tags when updating. They never change anyway.
             Tags=[{"Key": k, "Value": v} for k, v in self.tags_for(target, spec).items()],
-            **{"ExtendedStatistic" if percentile else "Statistic": spec.statistic},
+            **_measurement(spec),
         )
 
     def delete(self, target: Target, names: Sequence[str]) -> None:
@@ -100,12 +95,66 @@ class CloudWatchAlarms:
         return found
 
 
+def _measurement(spec: AlarmSpec) -> dict[str, Any]:
+    """The part of the request that says what to watch: one metric, or a formula over several."""
+    dimensions = [{"Name": k, "Value": v} for k, v in spec.dimensions.items()]
+    if not spec.expression:
+        percentile = spec.statistic.startswith("p")
+        return {
+            "Namespace": spec.namespace,
+            "MetricName": spec.metric,
+            "Dimensions": dimensions,
+            "Period": spec.period,
+            "ExtendedStatistic" if percentile else "Statistic": spec.statistic,
+        }
+    inputs = [
+        {
+            "Id": variable,
+            "ReturnData": False,
+            "MetricStat": {
+                "Metric": {
+                    "Namespace": spec.namespace,
+                    "MetricName": metric,
+                    "Dimensions": dimensions,
+                },
+                "Period": spec.period,
+                "Stat": spec.statistic,
+            },
+        }
+        for variable, metric in spec.inputs.items()
+    ]
+    return {
+        "Metrics": [{"Id": "result", "Expression": spec.expression, "ReturnData": True}, *inputs]
+    }
+
+
+def _flatten(alarm: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Give a formula alarm the same top-level fields as a plain one."""
+    queries = {q["Id"]: q for q in alarm.get("Metrics", ())}
+    stats = {i: q["MetricStat"] for i, q in queries.items() if "MetricStat" in q}
+    if "a" not in stats:
+        return alarm
+    first = stats["a"]
+    shared = [(s["Metric"].get("Dimensions"), s["Period"], s["Stat"]) for s in stats.values()]
+    if any(s != shared[0] for s in shared):
+        return alarm  # We always use the same settings for every input.
+    return {
+        **alarm,
+        **first["Metric"],
+        "Period": first["Period"],
+        "Statistic": first["Stat"],
+        "Expression": queries.get("result", {}).get("Expression", ""),
+        "Inputs": {i: s["Metric"]["MetricName"] for i, s in stats.items()},
+    }
+
+
 def _as_dict(tags: Iterable[Mapping[str, str]]) -> dict[str, str]:
     return {t["Key"]: t["Value"] for t in tags}
 
 
 def _read(alarm: Mapping[str, Any], tags: Mapping[str, str]) -> ExistingAlarm:
     """Translate an alarm back. Anything we would never write reads as a difference."""
+    alarm = _flatten(alarm)
     spec = AlarmSpec(
         name=alarm["AlarmName"],
         resource=ResourceKey(tags.get(KIND, ""), tags.get(NAME, "")),
@@ -121,6 +170,8 @@ def _read(alarm: Mapping[str, Any], tags: Mapping[str, str]) -> ExistingAlarm:
         when_missing=_FROM_MISSING.get(alarm.get("TreatMissingData", "missing"), ""),
         severity=Severity.WARNING if tags.get(SEVERITY) == "warning" else Severity.CRITICAL,
         description=alarm.get("AlarmDescription", ""),
+        expression=alarm.get("Expression", ""),
+        inputs=alarm.get("Inputs", {}),
     )
     # A unit we did not set can stop the alarm from seeing any data.
     if "Unit" in alarm:

@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | Owned alarms can be found by tag through the Resource Groups Tagging API | Fall back to a name prefix | moto trial | ✅ Works in moto |
 | New alarms appear in tag lookups quickly enough for reconcile | Combine tag lookup with name prefix | Cannot be tested without AWS, so alarms the search misses are asked directly | ✅ Handled |
-| One provider interface fits single resources and clusters with members | Rework the interface before phase 02 | WS_04 tests with nested resources | ⬚ Clusters still to be tried in phase 02 |
+| One provider interface fits single resources and clusters with members | Rework the interface before phase 02 | WS_04 tests with nested resources | ✅ Confirmed in WS_06 |
 
 ---
 
