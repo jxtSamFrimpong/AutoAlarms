@@ -398,9 +398,7 @@ account_id_mapping = {
 ## 📞 Support & Maintenance
 
 ### Contact
-- **Team**: Cloud Operations
-- **Email**: cloud-ops@hubtel.com
-- **Slack**: #cloud-operations
+- Open an issue on GitHub
 
 ### Documentation
 - **Full README**: [README.md](README.md)

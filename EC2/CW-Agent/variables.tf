@@ -4,9 +4,6 @@ variable "aws_region" {
   default     = "eu-west-1"
 }
 
-variable "region" {
-  default = "eu-west-1"
-}
 
 variable "log_group_retention_days" {
   default = 3
@@ -14,22 +11,21 @@ variable "log_group_retention_days" {
 
 variable "iam" {
   default = {
-    role_name = "cloudwatch_agent_installer_role"
+    role_name   = "cloudwatch_agent_installer_role"
     policy_name = "cloudwatch_agent_installer_policy"
   }
 }
 
 variable "creation_lambda" {
   default = {
-    function_name = "CloudWatchAgentInstaller"
-    account_name = "Prod"
-    handler       = "lambda_function.lambda_handler"
-    runtime       = "python3.12"
-    timeout       = 600
-    memory_size   = 256
+    function_name                = "CloudWatchAgentInstaller"
+    handler                      = "lambda_function.lambda_handler"
+    runtime                      = "python3.12"
+    timeout                      = 600
+    memory_size                  = 256
     LINUX_CW_CONFIG_PARAM_NAME   = "CWAgent-Linux"
     WINDOWS_CW_CONFIG_PARAM_NAME = "CWAgent-Windows"
-    
+
   }
 }
 
@@ -57,69 +53,77 @@ variable "delete_lambda" {
 
 variable "refresher_lambda" {
   default = {
-    function_name = "ec2-cw-agent-refresh-function"
-    handler       = "refresher_lambda_function.lambda_handler"
-    runtime       = "python3.12"
-    timeout       = 600
-    memory_size   = 256
-    schedule_expression = "cron(0 12 ? * SUN *)"
+    function_name            = "ec2-cw-agent-refresh-function"
+    handler                  = "refresher_lambda_function.lambda_handler"
+    runtime                  = "python3.12"
+    timeout                  = 600
+    memory_size              = 256
+    schedule_expression      = "cron(0 12 ? * SUN *)"
     schedule_2min_expression = "cron(*/2 * * * ? *)"
-    event_rule_name = "ec2-cw-agent-refresh-rule"
+    event_rule_name          = "ec2-cw-agent-refresh-rule"
   }
-  
+
 }
 
 variable "teams_webhook_url" {
-  description = "The Microsoft Teams webhook URL"
+  description = "Microsoft Teams webhook URL for notifications. Empty disables them."
   type        = string
-  default = "https://prod-183.westeurope.logic.azure.com:443/workflows/0ba9611a5da74035868e2164f49861fa/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=CBhAjqqdu80nFKlbGxNtgNbnOaayZO5XS9szuC-I1kM"
+  default     = ""
+  sensitive   = true
 }
 
 variable "kms_key_id" {
-    #default     = "arn:aws:kms:eu-west-1:482004427340:key/2525cbf6-510e-4e8e-ba7c-97d080f4a772"
-    default = "arn:aws:kms:eu-west-1:364122415369:key/mrk-33ea2c6dc908483a9aeb2d23ee5fe90c"
+  description = "KMS key ARN for encryption. Null uses AWS-managed encryption."
+  type        = string
+  default     = null
+}
+
+variable "account_name" {
+  description = "Friendly account name used to prefix alarm names. Empty means no prefix."
+  type        = string
+  default     = ""
 }
 
 variable "alarm_actions" {
-  default = "arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"
+  description = "SNS topic ARN to notify when an alarm changes state. Empty creates alarms without actions."
+  type        = string
+  default     = ""
 }
 
 variable "default_tags" {
-  description = "Default tags to apply to all resources in this module."
+  description = "Default tags for this module."
   type        = map(string)
-  default     = {
-    Environment = "Production"
-    Project     = "EC2 Auto CW-Agent Installer"
-    ProductCategory = "Core Infrastructure"
-    ProductTeam = "Cloud Operations"
-    ManagedBy   = "Terraform"
-    Name       = "EC2 Auto CW-Agent Installer"
+  default = {
+    Project   = "AutoAlarms EC2"
+    ManagedBy = "Terraform"
   }
 }
 
 variable "DD_API_KEY" {
   description = "Datadog API key for integration."
   type        = string
-  sensitive = true 
+  sensitive   = true
 }
 
 variable "DD_SITE" {
   description = "Datadog Site for integration."
   type        = string
-  sensitive = true 
+  sensitive   = true
 }
 
 
-variable "lambda_s3_key" {
-  default = "Prod-Ireland-CloudWatchAgentInstaller.zip"
+
+
+variable "subnet_ids" {
+  description = "Subnets to run the Lambda functions in. Leave empty to run outside a VPC."
+  type        = list(string)
+  default     = []
 }
 
-variable "vpc_id" {
-  default = "vpc-0f39431442f719372"
-}
-
-variable "subnets" {
-  default = ["subnet-071939e7ade77d85f", "subnet-0d8b6db68c7998d1f", "subnet-02142e19c3e210e42"]
+variable "security_group_ids" {
+  description = "Security groups for the Lambda functions. Required when subnet_ids is set."
+  type        = list(string)
+  default     = []
 }
 
 variable "force_install" {
@@ -176,6 +180,8 @@ variable "alarm_exclusion_tags" {
   # jsonencode({ "eks:cluster-name" = ["*"] })
 }
 
-variable "dlq_name" {
-  default = "LambdaDeadLetterQueue"
+variable "dead_letter_target_arn" {
+  description = "SQS queue or SNS topic ARN for failed async invocations. Null disables it."
+  type        = string
+  default     = null
 }

@@ -41,7 +41,7 @@ class TestEC2MetadataCollector(unittest.TestCase):
             },
             'Tags': [
                 {'Key': 'Name', 'Value': 'Test Instance'},
-                {'Key': 'ProductTeam', 'Value': 'CloudOps'},
+                {'Key': 'ProductTeam', 'Value': 'platform'},
                 {'Key': 'ProductCategory', 'Value': 'Infrastructure'},
                 {'Key': 'aws:autoscaling:groupName', 'Value': 'test-asg'}
             ]
@@ -179,7 +179,7 @@ class TestEC2MetadataCollector(unittest.TestCase):
         """Test instance name fallback when no Name tag."""
         instance_data_no_name = self.sample_instance_data.copy()
         instance_data_no_name['Tags'] = [
-            {'Key': 'ProductTeam', 'Value': 'CloudOps'}
+            {'Key': 'ProductTeam', 'Value': 'platform'}
         ]
 
         collector = EC2MetadataCollector(self.instance_id, self.region)
@@ -196,7 +196,7 @@ class TestEC2MetadataCollector(unittest.TestCase):
 
         result = collector._get_tag_value('ProductTeam')
 
-        self.assertEqual(result, 'CloudOps')
+        self.assertEqual(result, 'platform')
 
     def test_get_tag_value_missing(self):
         """Test tag value extraction for missing tag."""
@@ -296,7 +296,7 @@ class TestEC2MetadataCollector(unittest.TestCase):
         instance_data_no_asg = self.sample_instance_data.copy()
         instance_data_no_asg['Tags'] = [
             {'Key': 'Name', 'Value': 'Test Instance'},
-            {'Key': 'ProductTeam', 'Value': 'CloudOps'}
+            {'Key': 'ProductTeam', 'Value': 'platform'}
         ]
 
         collector = EC2MetadataCollector(self.instance_id, self.region)

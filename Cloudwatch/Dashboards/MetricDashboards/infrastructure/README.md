@@ -72,7 +72,7 @@ terraform init -backend-config=environments/<env>.backend.hcl
 | Variable | Type | Default | Description |
 |---|---|---|---|
 | `region` | `string` | `eu-west-1` | AWS region for resources |
-| `account_id` | `string` | `482004427340` | AWS account ID for dashboard ARN scoping |
+| `account_id` | `string` | current account | AWS account ID for dashboard ARN scoping |
 | `dashboard_name` | `string` | `OpenSearch-AutoDashboard` | Name of the CloudWatch dashboard |
 | `lambda_timeout` | `number` | `60` | Lambda timeout in seconds (30-300) |
 | `lambda_memory` | `number` | `256` | Lambda memory in MB (128, 256, 512, or 1024) |
@@ -84,7 +84,6 @@ terraform init -backend-config=environments/<env>.backend.hcl
 
 **Required overrides** (no sensible global default):
 
-- `account_id` - must match the target AWS account
 - `region` - must match your provider region
 
 ### Example `terraform.tfvars`
@@ -107,7 +106,7 @@ The Lambda function (`opensearch-dashboard-updater`) is configured with these en
 | Env Variable | Source | Purpose |
 |---|---|---|
 | `DASHBOARD_NAME` | `var.dashboard_name` | CloudWatch dashboard to create/update |
-| `ACCOUNT_ID` | `var.account_id` | AWS account ID for ARN scoping |
+| `ACCOUNT_ID` | `var.account_id`, or the current account | AWS account ID for ARN scoping |
 | `LOG_LEVEL` | `var.log_level` | Python logging level |
 
 ## Outputs

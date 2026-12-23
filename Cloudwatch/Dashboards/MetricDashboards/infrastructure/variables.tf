@@ -5,9 +5,9 @@ variable "region" {
 }
 
 variable "account_id" {
-  description = "AWS account ID for dashboard ARN scoping"
+  description = "AWS account ID for dashboard ARN scoping. Defaults to the current account"
   type        = string
-  default     = "482004427340"
+  default     = null
 }
 
 variable "dashboard_name" {
@@ -66,13 +66,16 @@ variable "autoalarms_version" {
   default     = "0.0.1"
 }
 
-   locals  {
-      tags = {
-        Application      = var.dashboard_name
-        ManagedBy        = "AutoAlarms"
-        Environment      = var.environment
-        AutoAlarmVersion = var.autoalarms_version
-        ProductTeam = "Cloud Operations"
-        ProductCategory = "Core Infrastructure"
-      }
-    }
+data "aws_caller_identity" "current" {}
+
+locals {
+  # coalesce() also skips empty strings
+  account_id = coalesce(var.account_id, data.aws_caller_identity.current.account_id)
+
+  tags = {
+    Application      = var.dashboard_name
+    ManagedBy        = "AutoAlarms"
+    Environment      = var.environment
+    AutoAlarmVersion = var.autoalarms_version
+  }
+}

@@ -132,12 +132,12 @@ class TestSelectionCriteriaIntegration(unittest.TestCase):
         self.assertTrue(self._check(iid).create_alarms)
 
     def test_alarms_excluded_for_specific_eks_cluster(self):
-        os.environ['ALARM_EXCLUSION_TAGS'] = json.dumps({'eks:cluster-name': ['AZPoolCluster']})
-        iid = self._create_instance([{'Key': 'eks:cluster-name', 'Value': 'AZPoolCluster'}])
+        os.environ['ALARM_EXCLUSION_TAGS'] = json.dumps({'eks:cluster-name': ['example-cluster']})
+        iid = self._create_instance([{'Key': 'eks:cluster-name', 'Value': 'example-cluster'}])
         self.assertFalse(self._check(iid).create_alarms)
 
     def test_alarms_included_for_different_eks_cluster(self):
-        os.environ['ALARM_EXCLUSION_TAGS'] = json.dumps({'eks:cluster-name': ['AZPoolCluster']})
+        os.environ['ALARM_EXCLUSION_TAGS'] = json.dumps({'eks:cluster-name': ['example-cluster']})
         iid = self._create_instance([{'Key': 'eks:cluster-name', 'Value': 'ProductionCluster'}])
         self.assertTrue(self._check(iid).create_alarms)
 

@@ -7,11 +7,6 @@ variable "creation_lambda" {
     function_name = "msk-autoalarms-creation"
     handler = "creation_lambda.lambda_handler"
     runtime = "python3.12"
-    ALARM_ACTIONS = "arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"
-    ACCOUNT_ID_TO_NAME_MAPPING = {
-        "364122415369" = "Dev",
-        "482004427340" = "Prod"
-      }
     LOG_LEVEL = "INFO"
     timeout          = 900
     memory_size      = 128
@@ -25,11 +20,6 @@ variable "delete_lambda" {
     function_name = "msk-autoalarms-deletion"
     handler = "delete_lambda.lambda_handler"
     runtime = "python3.12"
-    ALARM_ACTIONS = "arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"
-    ACCOUNT_ID_TO_NAME_MAPPING = {
-        "364122415369" = "Dev",
-        "482004427340" = "Prod"
-      }
     LOG_LEVEL = "INFO"
     timeout          = 900
     memory_size      = 128
@@ -42,11 +32,6 @@ variable "refresh_lambda" {
     function_name = "msk-autoalarms-refresh"
     handler = "refresh_lambda.lambda_handler"
     runtime = "python3.12"
-    ALARM_ACTIONS = "arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"
-    ACCOUNT_ID_TO_NAME_MAPPING = {
-        "364122415369" = "Dev",
-        "482004427340" = "Prod"
-      }
     LOG_LEVEL = "INFO"
     timeout          = 900
     memory_size      = 128
@@ -57,8 +42,9 @@ variable "refresh_lambda" {
 }
 
 variable "kms_key_id" {
-    #default     = "arn:aws:kms:eu-west-1:482004427340:key/2525cbf6-510e-4e8e-ba7c-97d080f4a772"
-    default = "arn:aws:kms:eu-west-1:364122415369:key/mrk-33ea2c6dc908483a9aeb2d23ee5fe90c"
+  description = "KMS key ARN for encryption. Null uses AWS-managed encryption."
+  type        = string
+  default     = null
 }
 
 variable "log_group_retention_days" {
@@ -66,24 +52,28 @@ variable "log_group_retention_days" {
 }
 
 variable "alarm_actions" {
-  default = [ "arn:aws:sns:eu-west-1:482004427340:hubtel-alerts" ]
+  description = "ARNs to notify when an alarm enters the ALARM state (e.g. SNS topics)."
+  type        = list(string)
+  default     = []
 }
 
 variable "ok_actions" {
-  default = ["arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"]
+  description = "ARNs to notify when an alarm enters the OK state (e.g. SNS topics)."
+  type        = list(string)
+  default     = []
 }
 
 variable "teams_webhook_url" {
-  default = "https://prod-33.westeurope.logic.azure.com:443/workflows/25e365fc92aa4005a38db3d9843b331c/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7B5WBA1zvoAgqeAaFyAExsvo0Wdom9MSxbsVjcpaKog"
+  description = "Microsoft Teams webhook URL for notifications. Empty disables them."
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 
 variable "account_id_mapping" {
-  description = "A map of AWS account IDs to friendly names."
+  description = "Map of AWS account IDs to friendly names."
   type        = map(string)
-  default     = {
-    "364122415369" = "Dev",
-    "482004427340" = "Prod"
-  }
+  default     = {}
 }
 
 variable "alarm_tags" {
@@ -93,15 +83,11 @@ variable "alarm_tags" {
 }
 
 variable "default_tags" {
-  description = "Default tags to apply to all resources in this module."
+  description = "Default tags for this module."
   type        = map(string)
-  default     = {
-    Environment = "Production"
-    Project     = "MSK Auto Alarms"
-    ProductCategory = "Core Infrastructure"
-    ProductTeam = "Cloud Operations"
-    ManagedBy   = "Terraform"
-    Name       = "MSK Auto Alarms"
+  default = {
+    Project   = "AutoAlarms MSK"
+    ManagedBy = "Terraform"
   }
 }
 

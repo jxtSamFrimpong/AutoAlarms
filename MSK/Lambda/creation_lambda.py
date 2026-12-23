@@ -32,8 +32,8 @@ class MSKAlarmCreator:
         self.account_name = self._get_account_name()
         
         # Alarm configuration from environment variables, with defaults
-        self.alarm_actions = os.environ.get('ALARM_ACTIONS', '').split(',')
-        self.ok_actions = os.environ.get('OK_ACTIONS', '').split(',')
+        self.alarm_actions = [a for a in os.environ.get('ALARM_ACTIONS', '').split(',') if a]
+        self.ok_actions = [a for a in os.environ.get('OK_ACTIONS', '').split(',') if a]
         self.tags = json.loads(os.environ.get('ALARM_TAGS', '{}'))
 
         # Default thresholds from your variables.tf

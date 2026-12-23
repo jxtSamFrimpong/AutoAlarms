@@ -100,9 +100,8 @@ resource "aws_lambda_function" "create_alarms_lambda" {
 
   environment {
     variables = {
-      ALARM_ACTIONS = var.create_alarms_lambda.ALARM_ACTIONS
-      # Example mapping, replace with your actual account IDs and names
-      ACCOUNT_ID_TO_NAME_MAPPING = jsonencode(var.create_alarms_lambda.ACCOUNT_ID_TO_NAME_MAPPING)
+      ALARM_ACTIONS = join(",", var.alarm_actions)
+      ACCOUNT_ID_TO_NAME_MAPPING = jsonencode(var.account_id_mapping)
       ALARM_CONFIGS = jsonencode({
         ThroughputThrottle = var.ThroughputThrottle
         IopsThrottle = var.IopsThrottle
@@ -157,12 +156,11 @@ resource "aws_lambda_function" "delete_alarms_lambda" {
 
   environment {
     variables = {
-      # Example mapping, replace with your actual account IDs and names
-      ACCOUNT_ID_TO_NAME_MAPPING = jsonencode(var.delete_alarms_lambda.ACCOUNT_ID_TO_NAME_MAPPING)
+      ACCOUNT_ID_TO_NAME_MAPPING = jsonencode(var.account_id_mapping)
       LOG_LEVEL = var.delete_alarms_lambda.LOG_LEVEL
       NOTIFICATION_WEBHOOK_URL = var.NOTIFICATION["WEBHOOK_URL"]
       NOTIFICATION_PLATFORM    = var.NOTIFICATION["PLATFORM"]
-      TEAMS_WEBHOOK_URL = "https://prod-183.westeurope.logic.azure.com:443/workflows/0ba9611a5da74035868e2164f49861fa/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=CBhAjqqdu80nFKlbGxNtgNbnOaayZO5XS9szuC-I1kM"
+      TEAMS_WEBHOOK_URL = var.teams_webhook_url
     }
   }
 }

@@ -5,12 +5,6 @@ terraform {
       version = "5.76.0"
     }
   }
-
-    # backend "s3" {
-    #   bucket = "hubtelterraform"
-    #   key    = "IaC/Common/Cloudwatch/AutoAlarms/Opensearch/terraform.tfstate"
-    #   region = "eu-west-1"
-    # }
 }
 
 provider "aws" {

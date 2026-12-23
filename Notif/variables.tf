@@ -36,19 +36,16 @@ variable "log_group_retention_days" {
 }
 
 variable "kms_key_id" {
-    #default     = "arn:aws:kms:eu-west-1:482004427340:key/2525cbf6-510e-4e8e-ba7c-97d080f4a772"
-    default = "arn:aws:kms:eu-west-1:364122415369:key/mrk-33ea2c6dc908483a9aeb2d23ee5fe90c"
+  description = "KMS key ARN for encryption. Null uses AWS-managed encryption."
+  type        = string
+  default     = null
 }
 
 variable "default_tags" {
-  description = "Default tags to apply to all resources in this module."
+  description = "Default tags for this module."
   type        = map(string)
-  default     = {
-    Environment = "Production"
-    Project     = "MSK Auto Alarms"
-    ProductCategory = "Core Infrastructure"
-    ProductTeam = "Cloud Operations"
-    ManagedBy   = "Terraform"
-    Name       = "MSK Auto Alarms"
+  default = {
+    Project   = "AutoAlarms Notifications"
+    ManagedBy = "Terraform"
   }
 }

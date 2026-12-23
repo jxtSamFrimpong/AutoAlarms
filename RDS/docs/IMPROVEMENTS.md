@@ -226,7 +226,7 @@ aws cloudwatch delete-alarms --alarm-names <old-alarm-name>
 Run the test to verify alarm naming:
 
 ```bash
-cd /home/jxtsamfrimpong/Dev/hubtel/IaC/Templates/AutoAlarms/RDS
+cd RDS
 python3 -c "
 import sys
 sys.path.insert(0, 'Lambda/shared')
@@ -299,4 +299,4 @@ aws cloudwatch describe-alarms \
 
 **Version**: 1.1.0
 **Date**: 2025-01-08
-**Author**: Cloud Operations Team
+**Author**: AutoAlarms contributors

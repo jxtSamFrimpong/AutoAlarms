@@ -208,11 +208,6 @@ def lambda_handler(event, context):
     matches the domain name provided in the event. Before deletion, it sends a
     notification to a Microsoft Teams channel.
     """
-    if not TEAMS_WEBHOOK_URL:
-        logger.error("TEAMS_WEBHOOK_URL environment variable is not set. Cannot send notifications to Teams.")
-        # Raise a ValueError to make the failure more explicit in CloudWatch logs
-        raise ValueError("TEAMS_WEBHOOK_URL environment variable is not set.")
-
     logger.info("Received event: %s", json.dumps(event, default=json_encoder))
 
     try:

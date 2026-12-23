@@ -368,11 +368,11 @@ All Lambda functions have X-Ray tracing enabled for performance monitoring.
 
 ## License
 
-Internal use only - Hubtel Cloud Operations
+No licence has been chosen yet.
 
 ## Support
 
 For issues or questions:
 - Check CloudWatch Logs
 - Review LocalStack test results
-- Contact Cloud Operations team
+- Open an issue on GitHub

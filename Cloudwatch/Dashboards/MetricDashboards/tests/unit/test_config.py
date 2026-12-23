@@ -13,7 +13,7 @@ def test_defaults(monkeypatch):
 
     assert config.REGION == 'eu-west-1'
     assert config.DASHBOARD_NAME == 'OpenSearch-AutoDashboard'
-    assert config.ACCOUNT_ID == '482004427340'
+    assert config.ACCOUNT_ID == ''
     assert config.LOG_LEVEL == 'INFO'
 
 

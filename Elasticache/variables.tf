@@ -1,25 +1,26 @@
 variable "account_name" {
-  description = "The name of the AWS account to use as a prefix for alarms."
+  description = "Friendly account name used to prefix alarm names. Empty means no prefix."
   type        = string
-  default     = "Dev"
+  default     = ""
 }
 
 variable "alarm_actions" {
-  description = "List of ARN(s) for the actions to take when an alarm is in ALARM state (e.g., SNS topic)."
+  description = "ARNs to notify when an alarm enters the ALARM state (e.g. SNS topics)."
   type        = list(string)
-  default     = ["arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"]
+  default     = []
 }
 
 variable "ok_actions" {
-  description = "List of ARN(s) for the actions to take when an alarm is in OK state."
+  description = "ARNs to notify when an alarm enters the OK state (e.g. SNS topics)."
   type        = list(string)
-  default     = ["arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"]
+  default     = []
 }
 
 variable "teams_webhook_url" {
-  description = "MS Teams webhook URL for deletion notifications."
+  description = "Microsoft Teams webhook URL for notifications. Empty disables them."
   type        = string
-  default     = "https://prod-33.westeurope.logic.azure.com:443/workflows/25e365fc92aa4005a38db3d9843b331c/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7B5WBA1zvoAgqeAaFyAExsvo0Wdom9MSxbsVjcpaKog"
+  default     = ""
+  sensitive   = true
 }
 
 variable "alarm_configs" {
@@ -101,8 +102,9 @@ variable "alarm_configs" {
 }
 
 variable "kms_key_id" {
-  #default     = "arn:aws:kms:eu-west-1:482004427340:key/2525cbf6-510e-4e8e-ba7c-97d080f4a772"
-  default = "arn:aws:kms:eu-west-1:364122415369:key/mrk-33ea2c6dc908483a9aeb2d23ee5fe90c"
+  description = "KMS key ARN for encryption. Null uses AWS-managed encryption."
+  type        = string
+  default     = null
 }
 
 variable "region" {
@@ -154,14 +156,10 @@ variable "refresh_event" {
 }
 
 variable "default_tags" {
-  description = "Default tags to apply to all resources in this module."
+  description = "Default tags for this module."
   type        = map(string)
   default = {
-    Environment     = "Production"
-    Project         = "Auto Alarms Elasticache"
-    ProductCategory = "Core Infrastructure"
-    ProductTeam     = "Cloud Operations"
-    ManagedBy       = "Terraform"
-    Name            = "Auto Alarms Elasticache"
+    Project   = "AutoAlarms ElastiCache"
+    ManagedBy = "Terraform"
   }
 }

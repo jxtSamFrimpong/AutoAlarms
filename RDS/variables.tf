@@ -5,36 +5,33 @@ variable "region" {
 }
 
 variable "account_name" {
-  description = "Account name for alarm naming (Dev, Prod, etc.)"
+  description = "Friendly account name used to prefix alarm names. Empty means no prefix."
   type        = string
-  default     = "Dev"
+  default     = ""
 }
 
 variable "account_id_mapping" {
-  description = "Map of AWS account IDs to friendly names"
+  description = "Map of AWS account IDs to friendly names."
   type        = map(string)
-  default = {
-    "364122415369" = "Dev"
-    "482004427340" = "Prod"
-  }
+  default     = {}
 }
 
 variable "alarm_actions" {
-  description = "List of SNS topic ARNs for alarm actions"
+  description = "ARNs to notify when an alarm enters the ALARM state (e.g. SNS topics)."
   type        = list(string)
-  default     = ["arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"]
+  default     = []
 }
 
 variable "ok_actions" {
-  description = "List of SNS topic ARNs for OK actions"
+  description = "ARNs to notify when an alarm enters the OK state (e.g. SNS topics)."
   type        = list(string)
-  default     = ["arn:aws:sns:eu-west-1:482004427340:hubtel-alerts"]
+  default     = []
 }
 
 variable "kms_key_id" {
-  description = "KMS key ARN for encryption"
+  description = "KMS key ARN for encryption. Null uses AWS-managed encryption."
   type        = string
-  default     = "arn:aws:kms:eu-west-1:364122415369:key/mrk-33ea2c6dc908483a9aeb2d23ee5fe90c"
+  default     = null
 }
 
 variable "log_group_retention_days" {
@@ -56,7 +53,7 @@ variable "creation_lambda" {
     function_name = "rds-autoalarms-creation"
     handler       = "main.lambda_handler"
     runtime       = "python3.12"
-    timeout       = 900  # 15 minutes
+    timeout       = 900 # 15 minutes
     memory_size   = 256
   }
 }
@@ -74,7 +71,7 @@ variable "delete_lambda" {
     function_name = "rds-autoalarms-deletion"
     handler       = "main.lambda_handler"
     runtime       = "python3.12"
-    timeout       = 600  # 10 minutes
+    timeout       = 600 # 10 minutes
     memory_size   = 128
   }
 }
@@ -93,9 +90,9 @@ variable "refresh_lambda" {
     function_name       = "rds-autoalarms-refresh"
     handler             = "main.lambda_handler"
     runtime             = "python3.12"
-    timeout             = 900  # 15 minutes
+    timeout             = 900 # 15 minutes
     memory_size         = 256
-    schedule_expression = "cron(0 12 ? * SUN *)"  # Every Sunday at noon UTC
+    schedule_expression = "cron(0 12 ? * SUN *)" # Every Sunday at noon UTC
     # For testing: "cron(*/2 * * * ? *)" # Every 2 minutes
   }
 }
@@ -119,32 +116,24 @@ variable "custom_metrics" {
 }
 
 variable "default_tags" {
-  description = "Default tags to apply to all resources"
+  description = "Default tags for this module."
   type        = map(string)
   default = {
-    Environment     = "Production"
-    Project         = "RDS Auto Alarms"
-    ProductCategory = "Core Infrastructure"
-    ProductTeam     = "Cloud Operations"
-    ManagedBy       = "Terraform"
-    Name            = "RDS Auto Alarms"
+    Project   = "AutoAlarms RDS"
+    ManagedBy = "Terraform"
   }
 }
 
-variable "lambda_s3_key" {
-  description = "S3 key for Lambda deployment package"
-  type        = string
-  default     = "Prod-Ireland-rds-autoalarms.zip"
-}
 
-variable "vpc_id" {
-  description = "VPC ID for Lambda functions"
-  type        = string
-  default     = "vpc-0f39431442f719372"
-}
 
-variable "subnets" {
-  description = "List of subnet IDs for Lambda functions"
+variable "subnet_ids" {
+  description = "Subnets to run the Lambda functions in. Leave empty to run outside a VPC."
   type        = list(string)
-  default     = ["subnet-071939e7ade77d85f", "subnet-0d8b6db68c7998d1f", "subnet-02142e19c3e210e42"]
+  default     = []
+}
+
+variable "security_group_ids" {
+  description = "Security groups for the Lambda functions. Required when subnet_ids is set."
+  type        = list(string)
+  default     = []
 }

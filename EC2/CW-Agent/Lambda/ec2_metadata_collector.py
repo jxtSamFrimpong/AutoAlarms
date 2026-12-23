@@ -82,7 +82,7 @@ class EC2MetadataCollector:
         Returns:
             str: Account name from ACCOUNT_NAME environment variable
         """
-        return os.getenv('ACCOUNT_NAME', 'unknown')
+        return os.getenv('ACCOUNT_NAME') or 'unknown'
 
     def _get_instance_name(self) -> str:
         """

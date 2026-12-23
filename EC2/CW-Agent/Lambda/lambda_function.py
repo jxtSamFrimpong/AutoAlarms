@@ -80,10 +80,12 @@ class TeamsNotifier:
     def __init__(self, webhook_url):
         self.webhook_url = webhook_url
         if not self.webhook_url:
-            raise ValueError("Teams webhook URL is not configured.")
+            logger.info("Teams webhook URL is not configured; notifications are disabled.")
 
     def send_message(self, message):
         """Sends a JSON payload to the Teams webhook and logs the response."""
+        if not self.webhook_url:
+            return
         try:
             headers = {'Content-Type': 'application/json'}
             data = json.dumps(message).encode('utf-8')
@@ -293,14 +295,12 @@ class CloudWatchAlarmCreator:
         account_name_to_show = ''
         if account_id != '':
             account_name_to_show = f"{account_id}: "
-        if not account_id:
-            logger.error("Could not get account ID, skipping alarm creation.")
-            return
         instance_name = self._get_instance_name()
 
-        alarm_actions = [os.environ.get('ALARM_SNS_TOPIC_ARN')]
-        if not alarm_actions[0]:
-            logger.error("ALARM_SNS_TOPIC_ARN environment variable is not set, alarms will be created without actions.")
+        topic_arn = os.environ.get('ALARM_SNS_TOPIC_ARN')
+        alarm_actions = [topic_arn] if topic_arn else []
+        if not alarm_actions:
+            logger.warning("ALARM_SNS_TOPIC_ARN environment variable is not set, alarms will be created without actions.")
             
         logger.info("Creating CPU, Memory, and Status Check alarms.")
         

@@ -6,7 +6,7 @@
 
 ```bash
 # Navigate to RDS directory
-cd /home/jxtsamfrimpong/Dev/hubtel/IaC/Common/Cloudwatch/AutoAlarms/RDS
+cd RDS
 
 # Start LocalStack and run tests
 ./tests/run_tests.sh
@@ -151,12 +151,12 @@ custom_metrics = {
 
 ```hcl
 # Dev
-alarm_actions = ["arn:aws:sns:eu-west-1:364122415369:dev-alerts"]
+alarm_actions = ["arn:aws:sns:eu-west-1:111111111111:dev-alerts"]
 
 # Prod
 alarm_actions = [
-  "arn:aws:sns:eu-west-1:482004427340:prod-alerts",
-  "arn:aws:sns:eu-west-1:482004427340:pagerduty-critical"
+  "arn:aws:sns:eu-west-1:222222222222:prod-alerts",
+  "arn:aws:sns:eu-west-1:222222222222:pagerduty-critical"
 ]
 ```
 
@@ -352,4 +352,4 @@ aws lambda invoke \
 
 - **Documentation**: See full [README.md](README.md)
 - **Issues**: Check CloudWatch Logs first
-- **Questions**: Contact Cloud Operations team
+- **Questions**: Open an issue on GitHub

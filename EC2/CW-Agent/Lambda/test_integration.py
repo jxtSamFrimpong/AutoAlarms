@@ -43,7 +43,7 @@ def create_mock_instance_data():
         },
         'Tags': [
             {'Key': 'Name', 'Value': 'Test Instance'},
-            {'Key': 'ProductTeam', 'Value': 'CloudOps'},
+            {'Key': 'ProductTeam', 'Value': 'platform'},
             {'Key': 'ProductCategory', 'Value': 'Infrastructure'},
             {'Key': 'Environment', 'Value': 'Test'}
         ]

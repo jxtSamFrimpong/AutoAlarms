@@ -17,11 +17,11 @@ resource "aws_iam_role" "lambda_execution_role" {
 }
 
 resource "aws_iam_role_policy" "lambda_policy" {
-  name   = "OpenSearchDashboardUpdaterPolicy"
-  role   = aws_iam_role.lambda_execution_role.id
+  name = "OpenSearchDashboardUpdaterPolicy"
+  role = aws_iam_role.lambda_execution_role.id
   policy = templatefile("${path.module}/lambda_role_policy.json.tpl", {
     region         = var.region
-    account_id     = var.account_id
+    account_id     = local.account_id
     dashboard_name = var.dashboard_name
     function_name  = aws_lambda_function.dashboard_updater.function_name
   })

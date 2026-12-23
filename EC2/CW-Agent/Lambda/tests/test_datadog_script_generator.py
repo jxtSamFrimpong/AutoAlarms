@@ -33,7 +33,7 @@ class TestDatadogScriptGenerator(unittest.TestCase):
             'vpc_id': 'vpc-12345678',
             'subnet_id': 'subnet-12345678',
             'security_groups': 'default,web',
-            'product_team': 'CloudOps',
+            'product_team': 'platform',
             'product_category': 'Infrastructure',
             'is_asg_instance': 'true'
         }
@@ -126,33 +126,33 @@ class TestDatadogScriptGenerator(unittest.TestCase):
     def test_prepare_metadata_replaces_spaces_with_dashes(self):
         """Spaces in metadata values must be replaced with dashes before YAML injection."""
         spaced_metadata = {
-            'product_team': 'Cloud Operations',
-            'product_category': 'Core Infrastructure',
+            'product_team': 'Example Team',
+            'product_category': 'Example Category',
             'account_name': 'My Account Name',
             'no_spaces': 'unchanged',
         }
 
         result = self.generator._prepare_metadata(spaced_metadata)
 
-        self.assertEqual(result['product_team'], 'Cloud-Operations')
-        self.assertEqual(result['product_category'], 'Core-Infrastructure')
+        self.assertEqual(result['product_team'], 'Example-Team')
+        self.assertEqual(result['product_category'], 'Example-Category')
         self.assertEqual(result['account_name'], 'My-Account-Name')
         self.assertEqual(result['no_spaces'], 'unchanged')
 
     def test_script_tag_values_with_spaces_become_dashes(self):
         """Lambda-injected tag values containing spaces must appear as dashes in the generated script."""
         metadata = self.sample_metadata.copy()
-        metadata['product_team'] = 'Cloud Operations'
-        metadata['product_category'] = 'Core Infrastructure'
+        metadata['product_team'] = 'Example Team'
+        metadata['product_category'] = 'Example Category'
 
         script = self.generator.generate_script(metadata, self.sample_dd_config)
 
         # Shell variable assignments must use dashes
-        self.assertIn('PRODUCT_TEAM="Cloud-Operations"', script)
-        self.assertIn('PRODUCT_CATEGORY="Core-Infrastructure"', script)
+        self.assertIn('PRODUCT_TEAM="Example-Team"', script)
+        self.assertIn('PRODUCT_CATEGORY="Example-Category"', script)
         # Original spaced versions must not appear
-        self.assertNotIn('PRODUCT_TEAM="Cloud Operations"', script)
-        self.assertNotIn('PRODUCT_CATEGORY="Core Infrastructure"', script)
+        self.assertNotIn('PRODUCT_TEAM="Example Team"', script)
+        self.assertNotIn('PRODUCT_CATEGORY="Example Category"', script)
 
     def test_bash_os_functions_pipe_through_tr_for_spaces(self):
         """The bash OS detection functions must translate spaces to dashes via tr."""

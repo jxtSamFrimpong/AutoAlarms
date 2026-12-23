@@ -4,42 +4,42 @@
 
 output "creation_lambda_arn" {
   description = "ARN of the creation Lambda function"
-  value       = module.hubtel_lambda_module_creation.lambda_function_arn
+  value       = module.creation.lambda_function_arn
 }
 
 output "creation_lambda_name" {
   description = "Name of the creation Lambda function"
-  value       = module.hubtel_lambda_module_creation.lambda_function_name
+  value       = module.creation.lambda_function_name
 }
 
 output "delete_lambda_arn" {
   description = "ARN of the deletion Lambda function"
-  value       = module.hubtel_lambda_module_deletion.lambda_function_arn
+  value       = module.deletion.lambda_function_arn
 }
 
 output "delete_lambda_name" {
   description = "Name of the deletion Lambda function"
-  value       = module.hubtel_lambda_module_deletion.lambda_function_name
+  value       = module.deletion.lambda_function_name
 }
 
 output "refresh_lambda_arn" {
   description = "ARN of the refresh Lambda function"
-  value       = module.hubtel_lambda_module_refresh.lambda_function_arn
+  value       = module.refresh.lambda_function_arn
 }
 
 output "refresh_lambda_name" {
   description = "Name of the refresh Lambda function"
-  value       = module.hubtel_lambda_module_refresh.lambda_function_name
+  value       = module.refresh.lambda_function_name
 }
 
 output "iam_role_arn" {
   description = "ARN of the IAM role used by Lambda functions"
-  value       = module.hubtel_lambda_module_creation.role_arn
+  value       = module.creation.role_arn
 }
 
 output "iam_role_name" {
   description = "Name of the IAM role used by Lambda functions"
-  value       = element(split("/", module.hubtel_lambda_module_creation.role_arn), length(split("/", module.hubtel_lambda_module_creation.role_arn)) - 1)
+  value       = module.creation.role_name
 }
 
 output "eventbridge_rules" {

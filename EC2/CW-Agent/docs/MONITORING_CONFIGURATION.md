@@ -79,8 +79,8 @@ datadog_exclusion_tags = jsonencode({ "Environment" = ["dev", "test", "sandbox"]
 ### Specific EKS cluster only
 
 ```hcl
-datadog_exclusion_tags = jsonencode({ "eks:cluster-name" = ["AZPoolCluster"] })
-alarm_exclusion_tags   = jsonencode({ "eks:cluster-name" = ["AZPoolCluster"] })
+datadog_exclusion_tags = jsonencode({ "eks:cluster-name" = ["example-cluster"] })
+alarm_exclusion_tags   = jsonencode({ "eks:cluster-name" = ["example-cluster"] })
 ```
 
 ---

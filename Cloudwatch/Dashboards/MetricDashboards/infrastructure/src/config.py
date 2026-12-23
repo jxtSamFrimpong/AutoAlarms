@@ -4,7 +4,7 @@ import boto3
 
 REGION = os.environ.get('AWS_REGION', 'eu-west-1')
 DASHBOARD_NAME = os.environ.get('DASHBOARD_NAME', 'OpenSearch-AutoDashboard')
-ACCOUNT_ID = os.environ.get('ACCOUNT_ID', '482004427340')
+ACCOUNT_ID = os.environ.get('ACCOUNT_ID', '')
 LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
 
 GRID_WIDTH = 24  # CloudWatch dashboard grid system uses 24 units

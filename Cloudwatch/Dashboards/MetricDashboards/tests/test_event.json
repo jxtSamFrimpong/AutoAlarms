@@ -3,7 +3,7 @@
   "id": "12345678-1234-1234-1234-123456789012",
   "detail-type": "AWS API Call via CloudTrail",
   "source": "aws.es",
-  "account": "482004427340",
+  "account": "123456789012",
   "time": "2026-02-04T14:00:00Z",
   "region": "eu-west-1",
   "resources": [],
@@ -12,15 +12,15 @@
     "userIdentity": {
       "type": "AssumedRole",
       "principalId": "AIDACKCEVSQ6C2EXAMPLE",
-      "arn": "arn:aws:sts::482004427340:assumed-role/AdminRole/user",
-      "accountId": "482004427340",
+      "arn": "arn:aws:sts::123456789012:assumed-role/AdminRole/user",
+      "accountId": "123456789012",
       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
       "sessionContext": {
         "sessionIssuer": {
           "type": "Role",
           "principalId": "AIDACKCEVSQ6C2EXAMPLE",
-          "arn": "arn:aws:iam::482004427340:role/AdminRole",
-          "accountId": "482004427340",
+          "arn": "arn:aws:iam::123456789012:role/AdminRole",
+          "accountId": "123456789012",
           "userName": "AdminRole"
         }
       }
@@ -59,9 +59,9 @@
     },
     "responseElements": {
       "domainStatus": {
-        "domainId": "482004427340/test-domain",
+        "domainId": "123456789012/test-domain",
         "domainName": "test-domain",
-        "aRN": "arn:aws:es:eu-west-1:482004427340:domain/test-domain",
+        "aRN": "arn:aws:es:eu-west-1:123456789012:domain/test-domain",
         "created": true,
         "deleted": false,
         "processing": true
@@ -72,7 +72,7 @@
     "readOnly": false,
     "eventType": "AwsApiCall",
     "managementEvent": true,
-    "recipientAccountId": "482004427340",
+    "recipientAccountId": "123456789012",
     "eventCategory": "Management"
   }
 }

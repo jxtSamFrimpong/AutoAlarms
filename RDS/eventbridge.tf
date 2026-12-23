@@ -23,13 +23,13 @@ resource "aws_cloudwatch_event_rule" "rds_instance_create_rule" {
 
 resource "aws_cloudwatch_event_target" "rds_instance_create_target" {
   rule = aws_cloudwatch_event_rule.rds_instance_create_rule.name
-  arn  = module.hubtel_lambda_module_creation.lambda_function_arn
+  arn  = module.creation.lambda_function_arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge_instance_create" {
   statement_id  = "AllowExecutionFromEventBridgeInstanceCreate"
   action        = "lambda:InvokeFunction"
-  function_name = module.hubtel_lambda_module_creation.lambda_function_name
+  function_name = module.creation.lambda_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rds_instance_create_rule.arn
 }
@@ -55,13 +55,13 @@ resource "aws_cloudwatch_event_rule" "rds_cluster_create_rule" {
 
 resource "aws_cloudwatch_event_target" "rds_cluster_create_target" {
   rule = aws_cloudwatch_event_rule.rds_cluster_create_rule.name
-  arn  = module.hubtel_lambda_module_creation.lambda_function_arn
+  arn  = module.creation.lambda_function_arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge_cluster_create" {
   statement_id  = "AllowExecutionFromEventBridgeClusterCreate"
   action        = "lambda:InvokeFunction"
-  function_name = module.hubtel_lambda_module_creation.lambda_function_name
+  function_name = module.creation.lambda_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rds_cluster_create_rule.arn
 }
@@ -87,13 +87,13 @@ resource "aws_cloudwatch_event_rule" "rds_instance_delete_rule" {
 
 resource "aws_cloudwatch_event_target" "rds_instance_delete_target" {
   rule = aws_cloudwatch_event_rule.rds_instance_delete_rule.name
-  arn  = module.hubtel_lambda_module_deletion.lambda_function_arn
+  arn  = module.deletion.lambda_function_arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge_instance_delete" {
   statement_id  = "AllowExecutionFromEventBridgeInstanceDelete"
   action        = "lambda:InvokeFunction"
-  function_name = module.hubtel_lambda_module_deletion.lambda_function_name
+  function_name = module.deletion.lambda_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rds_instance_delete_rule.arn
 }
@@ -119,13 +119,13 @@ resource "aws_cloudwatch_event_rule" "rds_cluster_delete_rule" {
 
 resource "aws_cloudwatch_event_target" "rds_cluster_delete_target" {
   rule = aws_cloudwatch_event_rule.rds_cluster_delete_rule.name
-  arn  = module.hubtel_lambda_module_deletion.lambda_function_arn
+  arn  = module.deletion.lambda_function_arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge_cluster_delete" {
   statement_id  = "AllowExecutionFromEventBridgeClusterDelete"
   action        = "lambda:InvokeFunction"
-  function_name = module.hubtel_lambda_module_deletion.lambda_function_name
+  function_name = module.deletion.lambda_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rds_cluster_delete_rule.arn
 }
@@ -144,13 +144,13 @@ resource "aws_cloudwatch_event_rule" "rds_refresh_schedule" {
 
 resource "aws_cloudwatch_event_target" "rds_refresh_target" {
   rule = aws_cloudwatch_event_rule.rds_refresh_schedule.name
-  arn  = module.hubtel_lambda_module_refresh.lambda_function_arn
+  arn  = module.refresh.lambda_function_arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge_refresh" {
   statement_id  = "AllowExecutionFromEventBridgeRefresh"
   action        = "lambda:InvokeFunction"
-  function_name = module.hubtel_lambda_module_refresh.lambda_function_name
+  function_name = module.refresh.lambda_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.rds_refresh_schedule.arn
 }

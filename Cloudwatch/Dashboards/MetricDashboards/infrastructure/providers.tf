@@ -1,27 +1,14 @@
-# terraform {
-#   required_version = ">= 1.11"
+terraform {
+  required_version = ">= 1.3"
 
-#   required_providers {
-#     aws = {
-#       source  = "hashicorp/aws"
-#       version = "~> 5.0"
-#     }
-#     archive = {
-#       source  = "hashicorp/archive"
-#       version = "~> 2.4"
-#     }
-#   }
-# }
-
-# provider "aws" {
-#   region = var.region
-
-#   default_tags {
-#     tags = {
-#       Application      = "OpenSearch-Dashboard-Automation"
-#       ManagedBy        = "AutoAlarms"
-#       Environment      = var.environment
-#       AutoAlarmVersion = var.autoalarms_version
-#     }
-#   }
-# }
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = ">= 5.0"
+    }
+    archive = {
+      source  = "hashicorp/archive"
+      version = ">= 2.5"
+    }
+  }
+}
