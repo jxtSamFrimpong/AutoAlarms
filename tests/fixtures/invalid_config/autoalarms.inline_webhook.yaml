@@ -1,0 +1,4 @@
+version: 1
+regions: [eu-west-1]
+channels:
+  ops: { type: slack, webhook: "https://example.com/hook" }

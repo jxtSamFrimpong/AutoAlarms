@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AutoAlarms RDS configuration",
+  "$defs": {
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Name patterns. * matches any characters, ? matches one."
+        },
+        "tags": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "description": "Tag key to accepted value patterns. [\"*\"] accepts any value."
+        },
+        "engine": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "postgres",
+              "mysql",
+              "mariadb",
+              "sqlserver",
+              "oracle",
+              "db2",
+              "aurora-mysql",
+              "aurora-postgresql"
+            ]
+          },
+          "minItems": 1
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "minProperties": 1,
+      "description": "Every condition given must match. Within one condition, any listed value may match."
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "warning": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "description": "An earlier alarm with severity warning. Off by default."
+        }
+      },
+      "minProperties": 1
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 90. Suggested warning: 80."
+        },
+        "connections": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of the maximum. Default 90."
+        },
+        "memory_free": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of memory. Default 10; Aurora 5."
+        },
+        "read_latency": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: milliseconds. Default 20."
+        },
+        "write_latency": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: milliseconds. Default 20."
+        },
+        "ebs_byte_balance": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 10."
+        },
+        "ebs_io_balance": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 10."
+        },
+        "db_load": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of vCPUs. Default 100."
+        },
+        "storage_free": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of allocated storage. Default 10."
+        },
+        "replica_lag": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: seconds. Default 60; PostgreSQL 300."
+        },
+        "binlog_usage": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of allocated storage. Default 80."
+        },
+        "transaction_ids": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count. Default 1000000000."
+        },
+        "replication_slot_lag": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: GiB. Default 10."
+        },
+        "buffer_cache_hit": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent. Default 80."
+        },
+        "local_storage_free": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of local storage. Default 10."
+        },
+        "engine_uptime": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: seconds. Default 0."
+        },
+        "storage_network_throughput": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of bandwidth. Default 80."
+        },
+        "volume_free": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of the volume limit. Default 10."
+        },
+        "binlog_replication_error": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: lag value; -1 means error. Default -1."
+        },
+        "undo_history_length": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: count. Default 1000000."
+        },
+        "blocked_transactions": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent of active transactions. Default 5."
+        },
+        "aurora_replica_lag": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: milliseconds. Default 1000."
+        }
+      },
+      "minProperties": 1
+    },
+    "custom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "statistic",
+        "comparison",
+        "threshold"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "instance",
+            "cluster"
+          ],
+          "default": "instance"
+        },
+        "statistic": {
+          "type": "string",
+          "pattern": "^(Average|Sum|Minimum|Maximum|SampleCount|p\\d{1,2}(\\.\\d+)?)$"
+        },
+        "comparison": {
+          "enum": [
+            ">",
+            ">=",
+            "<",
+            "<="
+          ]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "period": {
+          "type": "integer",
+          "enum": [
+            60,
+            300,
+            900,
+            3600
+          ],
+          "description": "Seconds per datapoint."
+        },
+        "evaluation_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapoints_to_alarm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Must not exceed evaluation_periods."
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Extra dimensions. The resource identifier is added automatically."
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "warning"
+          ],
+          "default": "critical"
+        },
+        "when_missing": {
+          "enum": [
+            "ignore",
+            "ok",
+            "alarm",
+            "missing"
+          ],
+          "default": "missing"
+        }
+      },
+      "description": "An alarm on any metric this service publishes, in the metric's own CloudWatch unit."
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "enabled"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "select": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/match"
+          },
+          "minItems": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/match"
+          },
+          "minItems": 1
+        }
+      },
+      "minProperties": 1
+    },
+    "alarms": {
+      "$ref": "#/$defs/rules"
+    },
+    "custom_alarms": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/custom"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "match",
+          "alarms"
+        ],
+        "properties": {
+          "match": {
+            "$ref": "#/$defs/match"
+          },
+          "alarms": {
+            "$ref": "#/$defs/rules"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        },
+        "warning": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        }
+      },
+      "minProperties": 1
+    }
+  }
+}

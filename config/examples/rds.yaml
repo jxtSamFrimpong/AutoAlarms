@@ -1,0 +1,40 @@
+version: 1
+enabled: true
+
+select:
+  # A database is covered if ANY include entry matches. Leave include out to cover all of them.
+  include:
+    - tags: { env: [prod, staging] }
+    - name: ["payments-*"]
+  # Exclude always wins.
+  exclude:
+    - name: ["*-tmp"]
+    - tags: { team: [sandbox] }
+
+alarms:
+  cpu:
+    threshold: 85
+    warning: { enabled: true, threshold: 75 }
+  binlog_usage: { enabled: false }
+
+# Any other metric RDS publishes, in that metric's own unit.
+custom_alarms:
+  deadlocks:
+    metric: Deadlocks
+    statistic: Average
+    comparison: ">"
+    threshold: 1
+    severity: warning
+
+# Applied in order; later entries win.
+overrides:
+  - match: { engine: [postgres, aurora-postgresql] }
+    alarms:
+      replica_lag: { threshold: 120 }
+  - match: { name: ["payments-*"], tags: { env: [prod] } }
+    alarms:
+      storage_free: { threshold: 20 }
+
+# Replaces the global routing for RDS, one severity at a time.
+notify:
+  warning: [ops-teams]

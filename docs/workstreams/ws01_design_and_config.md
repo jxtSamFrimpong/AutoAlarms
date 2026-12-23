@@ -38,8 +38,8 @@ Project-wide decisions are in `.claude/CLAUDE.md`. None specific to this workstr
 | Task | Description | Status |
 | --- | --- | --- |
 | T1 | Record the user's decisions and lock `design.md` | ✅ Completed |
-| T2 | Settle selector semantics, override precedence, file storage and secret references | ⬚ Not started |
-| T3 | Write the config schema with valid and invalid examples | ⬚ Not started |
+| T2 | Settle selector semantics, override precedence, file storage and secret references | 🔄 In [review](../active/TASK_WS01_T3.md) |
+| T3 | Write the config schema with valid and invalid examples | 🔄 In [review](../active/TASK_WS01_T3.md) |
 | T4 | Catalogue recommended alarms for RDS, from primary sources | ✅ [Completed](../references/alarms_rds.md) |
 
 T1 comes first. T3 needs T2. T4 can run alongside T2 and T3.

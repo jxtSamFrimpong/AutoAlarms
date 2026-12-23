@@ -103,28 +103,7 @@ addition for multi-account targets.
 
 ## Configuration
 
-One global file plus one per service, validated against a schema before deployment. Illustrative:
-
-```yaml
-# msk.yaml
-enabled: true
-select:
-  include:
-    - tags: { env: [prod, staging] }
-    - name: "payments-*"
-  exclude:
-    - tags: { autoalarms: ["off"] }
-alarms:
-  cpu: { threshold: 70 }
-  heap_memory: { enabled: false }
-overrides:
-  - match: { name: "payments-*" }
-    alarms: { disk: { threshold: 75 } }
-notify: { critical: [telegram, teams], warning: [slack] }
-```
-
-An `include` matches if any entry matches; within an entry, all conditions must match. `exclude` wins.
-To settle in WS_01: override precedence, where the file is stored, and how secrets are referenced.
+One global file plus one per service, checked against published schemas. See [config.md](config.md).
 
 ## Dry run
 

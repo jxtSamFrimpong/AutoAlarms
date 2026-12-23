@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format next. No product code yet.**
+> **Status**: 🔄 **Phase 01, WS_01: design and RDS catalogue locked; config format awaiting review.**
 
 ---
 
@@ -13,6 +13,7 @@ AWS first, then GCP and Azure.
 
 - **`docs/references/vision.md`**: what we are building and why.
 - **`docs/references/design.md`**: architecture, the **source of truth**. Read it before any design choice.
+- **`docs/references/config.md`**: the configuration format users write.
 - **`docs/references/alarms_rds.md`**: RDS metrics, thresholds, sources and engine caveats.
 - **`docs/references/legacy.md`**: what the old code did, and the bugs we must not repeat.
 - **`docs/README.md`**: how planning works here (phase → workstream → task).
@@ -101,15 +102,15 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is being worked on**:
 
-- WS_01: T1 and T4 done. T2 and T3 (config format) next.
+- WS_01: config format written on `dev/ws01-config`, awaiting the user's review.
 
 **Active task trackers**:
 
-- None
+- `docs/active/TASK_WS01_T3.md`
 
 **What is next**:
 
-1. WS_01 T2 and T3: selector rules, then the config schema.
+1. User reviews `docs/references/config.md`; then lock it and close WS_01.
 2. WS_02: bootstrap the Python project, green gate and CI.
 
 **Resolved decisions**:
@@ -144,4 +145,4 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **Open decisions for user**:
 
-- None
+- **Config format.** Decisions D1 to D6 in the tracker. Blocks WS_03.

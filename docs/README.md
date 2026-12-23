@@ -32,7 +32,7 @@ docs/
 ├── workstreams/   Workstream specs + TEMPLATE.md + deferments.md
 ├── active/        Live task trackers + TEMPLATE.md
 ├── archive/       decisions.md, tasks/, plans/
-└── references/    vision.md, design.md, legacy.md, alarms_<service>.md
+└── references/    vision.md, design.md, legacy.md, config.md, alarms_<service>.md
 ```
 
 ## Conventions

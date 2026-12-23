@@ -1,0 +1,99 @@
+# Configuration
+
+> **Status**: Proposed 2026-12-23, awaiting the user's review. Once people use it, this is a public contract.
+
+One global file, `autoalarms.yaml`, plus one per service, such as `rds.yaml`. A service without a file is off.
+Examples are in `config/examples/`, schemas in `src/autoalarms/schemas/`. Editors that support JSON Schema can
+autocomplete from them.
+
+## Smallest useful setup
+
+```yaml
+# autoalarms.yaml          # rds.yaml
+version: 1                 version: 1
+regions: [eu-west-1]       enabled: true
+```
+
+That covers every RDS database in one region with the default alarms. Add channels to be notified.
+
+## Choosing resources
+
+| Condition | Matches | Example |
+| --- | --- | --- |
+| `name` | Resource name | `["payments-*"]` |
+| `tags` | Tag values; `["*"]` means any value | `{ env: [prod, staging] }` |
+| `engine` | Database engine (RDS only) | `[postgres]` |
+| `regions` | Region | `[eu-west-1]` |
+
+1. Within one entry, **every** condition must match. Within one condition, **any** listed value may match.
+2. A resource is covered if **any** `include` entry matches. No `include` means all of them.
+3. `exclude` always wins.
+4. A resource tagged `autoalarms = ignore` is never covered, whatever the config says.
+5. Patterns use `*` and `?`. Matching is case-sensitive, like AWS tags.
+6. A resource that stops matching loses its alarms at the next reconcile, within the deletion cap.
+7. For Aurora, a cluster and its instances are matched separately.
+
+## Choosing alarms
+
+Settings merge field by field, each layer over the one before:
+
+1. Built-in defaults, which already vary by engine
+2. `alarms` in the service file
+3. Each matching `overrides` entry, in order, so later entries win
+
+Overrides change alarms; they cannot bring back an excluded resource. An alarm that does not apply to a
+database is skipped and logged. If `custom_alarms` names a metric the database does not publish, the alarm is
+still created and stays without data.
+
+### RDS alarms
+
+Thresholds use the unit below, not CloudWatch's. AutoAlarms converts them, which avoids the old
+seconds-versus-milliseconds bug. Sources and engine rules are in [alarms_rds.md](alarms_rds.md).
+
+| Alarm | Unit | Default | Suggested warning |
+| --- | --- | --- | --- |
+| `cpu` | percent | 90 | 80 |
+| `connections` | percent of the maximum | 90 |  |
+| `memory_free` | percent of memory | 10; Aurora 5 |  |
+| `read_latency` | milliseconds | 20 |  |
+| `write_latency` | milliseconds | 20 |  |
+| `ebs_byte_balance` | percent | 10 |  |
+| `ebs_io_balance` | percent | 10 |  |
+| `db_load` | percent of vCPUs | 100 |  |
+| `storage_free` | percent of allocated storage | 10 |  |
+| `replica_lag` | seconds | 60; PostgreSQL 300 |  |
+| `binlog_usage` | percent of allocated storage | 80 |  |
+| `transaction_ids` | count | 1,000,000,000 |  |
+| `replication_slot_lag` | GiB | 10 |  |
+| `buffer_cache_hit` | percent | 80 |  |
+| `local_storage_free` | percent of local storage | 10 |  |
+| `engine_uptime` | seconds | 0 |  |
+| `storage_network_throughput` | percent of bandwidth | 80 |  |
+| `volume_free` | percent of the volume limit | 10 |  |
+| `binlog_replication_error` | lag value; -1 means error | -1 |  |
+| `undo_history_length` | count | 1,000,000 |  |
+| `blocked_transactions` | percent of active transactions | 5 |  |
+| `aurora_replica_lag` | milliseconds | 1,000 |  |
+
+`warning` needs a threshold unless the table suggests one. `custom_alarms` use CloudWatch's own unit.
+
+## Notifications
+
+`notify` maps each severity to channel names. A service file replaces the global list for the severities it
+names. Channels hold **references** to secrets (`ssm:` or `secretsmanager:`), never the secret.
+
+## Checked when the config loads
+
+The schema catches typos, wrong types and inline secrets. These need code (WS_03):
+
+- Every channel named in `notify` exists
+- `datapoints_to_alarm` is not above `evaluation_periods`
+- A warning has a threshold, and it is on the earlier side of the critical one
+
+Quote tag values such as `"yes"`, `"true"` and `"123"`: YAML turns them into other types, and the schema
+rejects those.
+
+## Where it lives
+
+Users keep the files in their own repository. The Terraform module uploads them to a private S3 bucket, and a
+change there triggers a reconcile. A file that fails validation is refused, and nothing is changed.

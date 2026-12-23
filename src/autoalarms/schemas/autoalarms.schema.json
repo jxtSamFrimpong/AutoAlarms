@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AutoAlarms global configuration",
+  "$defs": {
+    "channel": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "webhook"
+          ],
+          "properties": {
+            "type": {
+              "const": "teams"
+            },
+            "webhook": {
+              "type": "string",
+              "pattern": "^(ssm|secretsmanager):[A-Za-z0-9/_+=.@-]+$",
+              "description": "Reference to a stored secret, e.g. ssm:/autoalarms/slack. Never the secret itself."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "webhook"
+          ],
+          "properties": {
+            "type": {
+              "const": "slack"
+            },
+            "webhook": {
+              "type": "string",
+              "pattern": "^(ssm|secretsmanager):[A-Za-z0-9/_+=.@-]+$",
+              "description": "Reference to a stored secret, e.g. ssm:/autoalarms/slack. Never the secret itself."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "webhook"
+          ],
+          "properties": {
+            "type": {
+              "const": "discord"
+            },
+            "webhook": {
+              "type": "string",
+              "pattern": "^(ssm|secretsmanager):[A-Za-z0-9/_+=.@-]+$",
+              "description": "Reference to a stored secret, e.g. ssm:/autoalarms/slack. Never the secret itself."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "bot_token",
+            "chat_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "telegram"
+            },
+            "bot_token": {
+              "type": "string",
+              "pattern": "^(ssm|secretsmanager):[A-Za-z0-9/_+=.@-]+$",
+              "description": "Reference to a stored secret, e.g. ssm:/autoalarms/slack. Never the secret itself."
+            },
+            "chat_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "regions"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2}(-[a-z]+)+-\\d$"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Regions to watch in this account."
+    },
+    "alarm_prefix": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,32}$",
+      "default": "autoalarms",
+      "description": "Start of every alarm name."
+    },
+    "refresh": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schedule": {
+          "type": "string",
+          "description": "EventBridge schedule expression, in UTC.",
+          "pattern": "^(cron|rate)\\(.+\\)$",
+          "default": "cron(0 3 ? * SUN *)"
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_deletions_per_run": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 50
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/channel"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        },
+        "warning": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Channel names."
+        }
+      },
+      "minProperties": 1
+    }
+  }
+}
