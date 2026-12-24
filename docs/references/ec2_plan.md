@@ -1,6 +1,6 @@
 # EC2 Plan
 
-> **Status**: Planned 2026-12-24. WS_13 and WS_14 are built; see [alarms_ec2.md](alarms_ec2.md). One question is open, at the end.
+> **Status**: Planned 2026-12-24. WS_13 and WS_14 are built; see [alarms_ec2.md](alarms_ec2.md). All questions are answered, at the end.
 
 EC2 differs from the other services. AWS sees an instance from outside: CPU, network, status checks. Memory and disk
 usage are only visible from inside, so something must run on the instance. This splits the work into two separate jobs:
@@ -73,6 +73,9 @@ agents:                      # leave this out and nothing is installed
   tools: [ncdu]
 ```
 
+**Which agent is the default is up to the user.** An enabled agent without `select` goes on every covered instance, including
+new ones; with `select`, only on those that match. Several can be on at once.
+
 | The user wants | They write |
 | --- | --- |
 | Sensible defaults | `collect` and `interval`, as above |
@@ -105,9 +108,9 @@ The scripts must be safe to run twice, since SSM only keeps command history for 
 
 **Safety**, because this runs as administrator on every selected machine:
 
-- Off by default, twice: in `ec2.yaml`, and in a separate Terraform switch that grants the permission.
+- Off by default, twice: in `ec2.yaml`, and in a Terraform switch, `install_agents`, that grants the permission.
+- **The first alone is a preview**: AutoAlarms reports what it would install and where, and installs nothing.
 - The permission covers our own documents only, not `AWS-RunShellScript`, so it cannot run arbitrary commands.
-- Report mode first: the default is to list what would be installed.
 - Versions are pinned and downloads verified. No piping an unpinned script from the internet into a shell.
 - Rolled out in small batches, stopping when several fail.
 - **API keys never appear in a command**, since commands are kept in history. The instance fetches the key itself.
@@ -197,14 +200,16 @@ itself need real instances.
 - Simple Observability: identity, supported systems, whether its installer can be pinned
 - Whether auto scaling group metrics must be switched on by the user first
 
-## Open questions for the user
+## Questions, answered by the user
 
 1. ~~**EC2-Q1**: Auto scaling groups: alarms on the group instead of each instance?~~ **Yes** (user, 2026-12-24). Users can
    turn on alarms per instance; those of deleted instances are then reported or deleted, depending on the mode.
-2. **EC2-Q2**: Installing agents (all of them, CloudWatch included): off by default, with its own Terraform switch? _Lean: yes. This narrows D-DEFAULT-ON
-   to alarms._
-3. **EC2-Q3**: `ec2.yaml` as the only file, with own JSON or an existing parameter as the way out? _Lean: yes._
-4. **EC2-Q4**: Order of agents: CloudWatch, Datadog, New Relic, OpenObserve, Prometheus, Simple Observability? _Lean: yes._
+2. ~~**EC2-Q2**: Installing agents: off by default, with its own Terraform switch?~~ **Yes** (user, 2026-12-24), and users
+   choose which agents are on. This narrows D-DEFAULT-ON to alarms. Switching off does not uninstall; `state: absent` does.
+3. ~~**EC2-Q3**: `ec2.yaml` as the only file, with own JSON or an existing parameter as the way out?~~ **Yes** (user,
+   2026-12-24).
+4. ~~**EC2-Q4**: Order of agents: CloudWatch, Datadog, New Relic, OpenObserve, Prometheus, Simple Observability?~~ **Yes**
+   (user, 2026-12-24).
 5. ~~**EC2-Q5**: Is "simple observability" the product at simpleobservability.com?~~ **Yes** (user, 2026-12-24).
 
 ## Sources

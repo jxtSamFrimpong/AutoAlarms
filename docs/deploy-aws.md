@@ -4,10 +4,34 @@ One deployment watches every region you list, in one AWS account.
 
 > Tested against an emulated AWS only. Start in an account where a surprise is acceptable, with `dry_run: true`.
 
+## First look, without changing anything
+
+[`examples/first-run`](../examples/first-run) covers all five services with `dry_run` on and no chat channels, so it needs no
+secrets. It creates AutoAlarms itself (a function, queues, a bucket, roles and event rules) but **no alarms**.
+
+1. Set your region in both `examples/first-run/main.tf` and `examples/first-run/config/autoalarms.yaml`.
+2. Build and deploy, from the root of this repository, inside a virtualenv:
+
+   ```bash
+   make setup && make package
+   cd examples/first-run && terraform init && terraform apply
+   ```
+
+3. Wait about ten minutes, then see what it would do. Use the region from step 1:
+
+   ```bash
+   cd ../.. && aws logs tail /aws/lambda/autoalarms --region eu-west-1 --since 1h --format short | python scripts/summary.py
+   ```
+
+   The summary leaves out account numbers and resource names, so it can go into an issue. Read it before you share it.
+4. To stop here, run `terraform destroy` in `examples/first-run`. There are no alarms to clean up.
+
+The rest of this page is the full setup.
+
 ## What you need
 
 - Terraform 1.5 or newer, with the AWS provider 6.0 or newer
-- CloudTrail switched on in each region, for MSK, ElastiCache and OpenSearch events and as a second source for RDS tag changes
+- CloudTrail switched on in each region, for MSK, ElastiCache, OpenSearch and auto scaling group events and as a second source for RDS tag changes
 - Permission to create Lambda functions, queues, buckets, IAM roles and EventBridge rules
 - Until the first release: Python 3.12 or newer and this repository, to build the function package
 
@@ -80,5 +104,5 @@ starts with your `alarm_prefix`; the IAM policy enforces that. It can read only 
 ## Removing it
 
 `terraform destroy` removes AutoAlarms but **not the alarms it made**. To remove those first, set
-`obsolete_alarms: delete` and `enabled: false` in `rds.yaml`, raise `max_deletions_per_run` if needed, apply, and wait for
+`obsolete_alarms: delete` in `autoalarms.yaml` and `enabled: false` in every service file, raise `max_deletions_per_run` if needed, apply, and wait for
 the run to finish.

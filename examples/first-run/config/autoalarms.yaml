@@ -1,0 +1,5 @@
+# A first look: reports what AutoAlarms would do, and creates no alarms.
+version: 1
+regions: [eu-west-1] # your regions
+
+safety: { dry_run: true }

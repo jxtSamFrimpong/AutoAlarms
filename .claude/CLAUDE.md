@@ -108,7 +108,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **WS_10 and WS_11**: MSK and ElastiCache. Changes in progress are checked again until they finish.
 - **WS_12**: OpenSearch.
 - **WS_13**: EC2 instances and auto scaling groups, with nothing installed.
-- **WS_14**: EC2 memory, disk and swap alarms from agents already there, on `dev/ws14-ec2-agent-metrics`.
+- **WS_14**: EC2 memory, disk and swap alarms from agents already there.
 
 **What is being worked on**:
 
@@ -120,8 +120,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **What is next**:
 
-1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. WS_15: installing the CloudWatch agent, after the first real deployment and once EC2-Q2 to Q4 are answered.
+1. First real deployment, by the user, following "First look" in `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
+2. WS_15: installing the CloudWatch agent, after the first real deployment and as planned in `docs/references/ec2_plan.md`.
 
 **Resolved decisions**:
 
@@ -167,7 +167,10 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **D-EC2-GROUPS: an auto scaling group gets alarms instead of its instances [DECIDED, user, 2026-12-24].** Users can turn
   on alarms per instance. _Rejected: per instance by default._
 
+- **D-AGENTS: nothing is installed on instances until the user enables an agent in `ec2.yaml` and sets `install_agents` in
+  Terraform [DECIDED, user, 2026-12-24].** Users choose which agents, and where. Switching one off does not uninstall it.
+  _Rejected: a default agent for everyone._
+
 **Open decisions for user**:
 
-- **EC2-Q2 to EC2-Q4** in `docs/references/ec2_plan.md`: agents off by default, config format, order of agents. They block
-  WS_15 and later.
+- None
