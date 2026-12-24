@@ -1,5 +1,6 @@
 """Write messages about alarms and about AutoAlarms' own work."""
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import quote
@@ -10,6 +11,14 @@ from autoalarms.core.reconcile import Report
 from autoalarms.notify.message import Message, Tone
 
 _LISTED = 10
+
+
+def _named(name: str, description: str) -> str:
+    """``web (i-0abc)`` instead of ``i-0abc``, if that is how the description starts."""
+    who = re.match(r"(.+? \(([^()]+)\)): ", description)
+    if who and (name + "/").startswith(who[2] + "/"):
+        return who[1] + name.removeprefix(who[2])
+    return name
 
 
 def about_alarm(event: Mapping[str, Any], prefix: str) -> tuple[str, Severity, Message] | None:
@@ -31,8 +40,9 @@ def about_alarm(event: Mapping[str, Any], prefix: str) -> tuple[str, Severity, M
     service, kind, name = parts[1], parts[2], "/".join(parts[3:-2])
     rule, severity = parts[-2], Severity(parts[-1])
     region = event["region"]
-    title = f"{name}: {rule} {'alarm' if fired else 'is back to normal'}"
-    text = [detail.get("configuration", {}).get("description", "")] if fired else []
+    description = detail.get("configuration", {}).get("description", "")
+    title = f"{_named(name, description)}: {rule} {'alarm' if fired else 'is back to normal'}"
+    text = [description] if fired else []
     text.append(detail["state"].get("reason", ""))
     message = Message(
         title=title,

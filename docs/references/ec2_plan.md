@@ -1,6 +1,6 @@
 # EC2 Plan
 
-> **Status**: Planned 2026-12-24. WS_13 is built; see [alarms_ec2.md](alarms_ec2.md). One question is open, at the end.
+> **Status**: Planned 2026-12-24. WS_13 and WS_14 are built; see [alarms_ec2.md](alarms_ec2.md). One question is open, at the end.
 
 EC2 differs from the other services. AWS sees an instance from outside: CPU, network, status checks. Memory and disk
 usage are only visible from inside, so something must run on the instance. This splits the work into two separate jobs:
@@ -36,7 +36,7 @@ CPU arrives every 5 minutes unless the user pays for detailed monitoring, so a s
 | `disk_used` | `disk_used_percent`, per mount | `LogicalDisk % Free Space`, per drive | > 80%, warning at 70% |
 | `disk_inodes` | `disk_inodes_free` / `disk_inodes_total` | none | < 10% free |
 | `swap` | `swap_used_percent` | `Paging File % Usage` | > 50% |
-| `agent_silent` | Memory metric stopped arriving | same | 15 minutes while the instance runs |
+| `agent_silent` (moved to WS_15) | Memory metric stopped arriving | same | 15 minutes while the instance runs |
 
 AWS publishes no recommended numbers for these. Processes, GPUs and anything else the agent can collect go through
 `custom_alarms`.

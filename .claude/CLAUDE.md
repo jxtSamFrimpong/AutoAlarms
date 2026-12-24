@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 03: all five services have alarms (WS_13). Still waiting for the first real deployment, by the user.**
+> **Status**: 🔄 **Phase 03: all five services have alarms (up to WS_14). Still waiting for the first real deployment, by the user.**
 
 ---
 
@@ -107,7 +107,8 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **Phase 02 (WS_06 to WS_09)**: RDS end to end, with chat messages and a Terraform module. Not yet run on real AWS.
 - **WS_10 and WS_11**: MSK and ElastiCache. Changes in progress are checked again until they finish.
 - **WS_12**: OpenSearch.
-- **WS_13**: EC2 instances and auto scaling groups, on `dev/ws13-ec2`. Nothing is installed on instances.
+- **WS_13**: EC2 instances and auto scaling groups, with nothing installed.
+- **WS_14**: EC2 memory, disk and swap alarms from agents already there, on `dev/ws14-ec2-agent-metrics`.
 
 **What is being worked on**:
 
@@ -120,7 +121,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What is next**:
 
 1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. WS_14: EC2 memory and disk alarms from agents that are already installed.
+2. WS_15: installing the CloudWatch agent, after the first real deployment and once EC2-Q2 to Q4 are answered.
 
 **Resolved decisions**:
 

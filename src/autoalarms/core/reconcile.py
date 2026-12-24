@@ -94,7 +94,7 @@ def reconcile(
             undecided.add(resource.key)
         else:
             desired.update({spec.name: spec for spec in specs})
-            if resource.changing:
+            if resource.changing and specs:
                 report.not_ready.append(resource.key)
             if settings.enabled:
                 report.problems += unreachable(settings, resource)
@@ -133,7 +133,8 @@ def _desired(
 
 def _name(prefix: str, resource: Resource, settings: AlarmSettings) -> str:
     """Stable for the life of the resource: no threshold, no size, nothing that changes."""
-    return f"{prefix}{resource.kind}/{resource.name}/{settings.rule_id}/{settings.severity}"
+    whose = f"{resource.name}/{settings.part}" if settings.part else resource.name
+    return f"{prefix}{resource.kind}/{whose}/{settings.rule_id}/{settings.severity}"
 
 
 def _write(

@@ -2,13 +2,18 @@
 
 import re
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from botocore.exceptions import ClientError
 
-from autoalarms.core.models import Resource, ResourceKey, Target
+from autoalarms.core.models import AlarmSettings, AlarmSpec, Resource, ResourceKey, Rule, Target
 from autoalarms.core.ports import Listing
 from autoalarms.providers.aws.clients import Clients
+from autoalarms.providers.aws.services import agent_metrics
+from autoalarms.providers.aws.services.agent_metrics import AgentMetrics, Found
+from autoalarms.providers.aws.services.definitions import built_in, rules_for
 from autoalarms.providers.aws.services.ec2_rules import DEFINITIONS, Facts
 from autoalarms.providers.aws.services.hardware import Hardware
 from autoalarms.providers.aws.services.regional import Regional
@@ -19,6 +24,8 @@ _GONE = {"shutting-down", "terminated"}
 _GPU_CHECKS = {"p5", "p5e", "p5en", "p6-b200", "p6-b300"}
 _COUNTS = {"GroupInServiceCapacity", "GroupDesiredCapacity"}
 _PAGE = 200
+_SETTLING = timedelta(hours=1)
+"""How long to wait for an agent's first metrics. CloudWatch lists them after up to 15 minutes."""
 
 
 class Ec2(Regional[Facts]):
@@ -31,6 +38,10 @@ class Ec2(Regional[Facts]):
     def __init__(self, clients: Clients) -> None:
         super().__init__(clients)
         self._hardware = Hardware(clients)
+        self._agent = AgentMetrics(clients)
+        self._inside: dict[tuple[Target, str], list[Found]] = {}
+        self._alone: set[tuple[Target, str]] = set()
+        """Instances that were looked up one at a time."""
 
     def list_resources(self, target: Target) -> Listing:
         return Listing([*self._instances(target), *self._groups(target)])
@@ -38,6 +49,7 @@ class Ec2(Regional[Facts]):
     def get_resource(self, target: Target, key: ResourceKey) -> Resource | None:
         if key.kind == "group":
             return next(self._groups(target, AutoScalingGroupNames=[key.name]), None)
+        self._alone.add((target, key.name))
         try:
             return next(self._instances(target, InstanceIds=[key.name]), None)
         except ClientError as error:
@@ -48,6 +60,46 @@ class Ec2(Regional[Facts]):
     def dimensions(self, resource: Resource) -> Mapping[str, str]:
         kind = "AutoScalingGroupName" if resource.kind == "group" else "InstanceId"
         return {kind: resource.name}
+
+    def rules(self, resource: Resource) -> list[Rule]:
+        rules = super().rules(resource)
+        for found in self._inside.get((resource.target, resource.name), ()):
+            definition = agent_metrics.BY_ID[found.rule_id]
+            made = rules_for([definition], found, resource.name)
+            rules += [replace(rule, part=found.part) for rule in made]
+        return rules
+
+    def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
+        if settings.custom and settings.custom.namespace and resource.kind == "instance":
+            wanted = settings.custom.dimensions
+            sent = self._agent.series(
+                resource.target,
+                settings.custom.namespace,
+                settings.custom.metric,
+                resource.name,
+                (resource.target, resource.name) in self._alone,
+            )
+            exact = next((s for s in sent if wanted.items() <= s.items()), wanted)
+            custom = replace(settings.custom, dimensions=exact)
+            return super().build(resource, replace(settings, custom=custom), name)
+        if settings.custom or settings.rule_id not in agent_metrics.BY_ID:
+            return super().build(resource, settings, name)
+        [found] = [
+            f
+            for f in self._inside[resource.target, resource.name]
+            if (f.rule_id, f.part) == (settings.rule_id, settings.part)
+        ]
+        definition = agent_metrics.BY_ID[found.rule_id]
+        where = f"{found.part.removeprefix('disk:')}: " if found.part else ""
+        definition = replace(
+            definition,
+            metric=found.metric,
+            summary=where + definition.summary,
+            expression=found.expression,
+            inputs=found.inputs,
+        )
+        space = agent_metrics.NAMESPACE
+        return built_in(definition, found, settings, resource, name, space, found.dimensions)
 
     def namespace_of(self, metric: str) -> str:
         return "AWS/AutoScaling" if metric.startswith("Group") else self.namespace
@@ -72,15 +124,20 @@ class Ec2(Regional[Facts]):
         tags = {t["Key"]: t["Value"] for t in instance.get("Tags", ())}
         capacity = self._hardware.capacity(target, f"ec2.{size}")
         group = tags.get(GROUP_TAG, "")
+        name = instance["InstanceId"]
+        inside = self._agent.of(target, name, (target, name) in self._alone)
+        self._inside[target, name] = inside
+        new = datetime.now(UTC) - instance["LaunchTime"] < _SETTLING  # Also after a restart.
         resource = Resource(
             target=target,
             service=self.name,
             kind="instance",
-            name=instance["InstanceId"],
+            name=name,
             label=tags.get("Name", ""),
             tags=tags,
             attributes={"group_member": "yes" if group else "no"},
             parent=group,
+            changing=new and not inside,
         )
         facts = Facts(
             kind="instance",

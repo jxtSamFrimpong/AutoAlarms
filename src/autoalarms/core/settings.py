@@ -32,11 +32,11 @@ def alarms_for(
     if not config.enabled or not is_covered(config.include, config.exclude, resource):
         return []
     overrides = [o for o in config.overrides if matches(o["match"], resource)]
-    by_id = {rule.id: rule for rule in rules}
+    rules = list(rules)
 
     result: list[AlarmSettings] = []
     problems: list[str] = []
-    for rule in by_id.values():
+    for rule in rules:
         changes = _layers("alarms", rule.id, config.alarms, overrides)
         result += _built_in(rule, changes, resource, problems)
     for alarm_id in config.custom_alarms:
@@ -46,7 +46,7 @@ def alarms_for(
         raise ConfigError(problems)
 
     configured = set(config.alarms).union(*(o.get("alarms", {}) for o in overrides))
-    for alarm_id in sorted(configured - set(by_id)):
+    for alarm_id in sorted(configured - {rule.id for rule in rules}):
         logger.info("%s does not apply to %s; skipped", alarm_id, resource.name)
     return result
 
@@ -106,7 +106,7 @@ def _built_in(
         return []
     where = f"{resource.name}: {rule.id}"
     _check_window(merged, where, problems)
-    alarms = [_settings(rule.id, Severity.CRITICAL, merged["threshold"], merged)]
+    alarms = [_settings(rule.id, Severity.CRITICAL, merged["threshold"], merged, part=rule.part)]
 
     warning = merged["warning"]
     if warning["enabled"]:
@@ -117,7 +117,7 @@ def _built_in(
             side = "above" if rule.fires_when_low else "below"
             problems.append(f"{where}: the warning threshold must be {side} the critical one")
         else:
-            alarms.append(_settings(rule.id, Severity.WARNING, early, merged))
+            alarms.append(_settings(rule.id, Severity.WARNING, early, merged, part=rule.part))
     return alarms
 
 
@@ -134,6 +134,7 @@ def _custom(
         comparison=merged["comparison"],
         when_missing=merged["when_missing"],
         dimensions=merged["dimensions"],
+        namespace=merged.get("namespace", ""),
     )
     return [_settings(alarm_id, Severity(merged["severity"]), merged["threshold"], merged, metric)]
 
@@ -149,6 +150,7 @@ def _settings(
     threshold: float,
     merged: Mapping[str, Any],
     custom: CustomMetric | None = None,
+    part: str = "",
 ) -> AlarmSettings:
     return AlarmSettings(
         rule_id=rule_id,
@@ -158,4 +160,5 @@ def _settings(
         evaluation_periods=merged["evaluation_periods"],
         datapoints_to_alarm=merged["datapoints_to_alarm"],
         custom=custom,
+        part=part,
     )

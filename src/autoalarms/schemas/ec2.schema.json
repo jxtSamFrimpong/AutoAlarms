@@ -144,6 +144,38 @@
             }
           ],
           "description": "Threshold unit: 1 means yes. Default 1."
+        },
+        "memory": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent used. Default 80. Needs the CloudWatch agent."
+        },
+        "swap": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent used. Default 50. Needs the CloudWatch agent."
+        },
+        "disk_used": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent used. Default 80. Suggested warning: 70. Needs the CloudWatch agent."
+        },
+        "disk_inodes": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/rule"
+            }
+          ],
+          "description": "Threshold unit: percent free. Default 10. Needs the CloudWatch agent."
         }
       },
       "minProperties": 1
@@ -230,6 +262,11 @@
             "missing"
           ],
           "default": "missing"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the metric lives, such as CWAgent. The instance's exact dimensions are looked up. Leave it out for EC2's own metrics."
         }
       },
       "description": "An alarm on any metric this service publishes, in the metric's own CloudWatch unit."

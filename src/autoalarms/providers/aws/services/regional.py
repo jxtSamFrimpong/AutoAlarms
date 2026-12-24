@@ -51,7 +51,7 @@ class Regional[F](ABC):
     def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
         dimensions = self.dimensions(resource)
         if settings.custom:
-            space = self.namespace_of(settings.custom.metric)
+            space = settings.custom.namespace or self.namespace_of(settings.custom.metric)
             return custom(settings, resource, name, space, dimensions)
         [definition] = [d for d in self.definitions if d.id == settings.rule_id]
         facts = self._known(resource)

@@ -47,6 +47,7 @@ resource "aws_iam_role_policy" "function" {
           "ec2:DescribeInstanceCreditSpecifications",
           "ec2:DescribeInstanceTypes",
           "ec2:DescribeInstances",
+          "cloudwatch:ListMetrics",
           "elasticache:DescribeCacheClusters",
           "elasticache:DescribeReplicationGroups",
           "elasticache:DescribeServerlessCaches",

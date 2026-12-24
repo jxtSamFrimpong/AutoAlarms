@@ -191,6 +191,24 @@ Some of these apply only to domains with master nodes, warm or cold storage, or 
 | `status_performance` | 1 means yes | 1 | instance |
 | `cpu_credits` | minutes at full speed | 10 | instance |
 | `group_capacity` | 1 means yes | 1 | group |
+| `memory` | percent used | 80 | instance, with the CloudWatch agent |
+| `swap` | percent used | 50 | instance, with the CloudWatch agent |
+| `disk_used` | percent used | 80 | disk, with the CloudWatch agent |
+| `disk_inodes` | percent free | 10 | disk, with the CloudWatch agent |
+
+The agent alarms appear on instances that already send those metrics; nothing is installed. To leave out one disk everywhere,
+use `reconcile.skip` with its `path`. For anything else the agent sends, name its namespace, and the rest is looked up:
+
+```yaml
+custom_alarms:
+  nginx_gone:
+    namespace: CWAgent
+    metric: procstat_lookup_pid_count
+    dimensions: { exe: nginx }
+    statistic: Minimum
+    comparison: "<"
+    threshold: 1
+```
 
 Sources and conditions are in [alarms_ec2.md](alarms_ec2.md). Custom alarms are for each instance unless they say `level: group`.
 

@@ -59,6 +59,8 @@ class Rule:
     period: int = 60
     evaluation_periods: int = 5
     datapoints_to_alarm: int = 5
+    part: str = ""
+    """Which part of the resource it watches, if a rule has an alarm for each, such as a disk."""
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,8 @@ class CustomMetric:
     comparison: str
     when_missing: str
     dimensions: Mapping[str, str]
+    namespace: str = ""
+    """Where the metric lives, if not where the service's own metrics do."""
 
 
 @dataclass(frozen=True)
@@ -125,3 +129,5 @@ class AlarmSettings:
     evaluation_periods: int
     datapoints_to_alarm: int
     custom: CustomMetric | None = None
+    part: str = ""
+    """Which part of the resource it watches. Empty for the whole."""

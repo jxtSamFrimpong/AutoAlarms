@@ -1,7 +1,7 @@
 # EC2 Alarm Catalogue
 
-> **Status**: Built 2026-12-24, for alarms that need nothing installed. Memory and disk come later; see
-> [ec2_plan.md](ec2_plan.md). AWS facts were read the same day.
+> **Status**: Built 2026-12-24. AutoAlarms installs nothing yet; see [ec2_plan.md](ec2_plan.md). AWS facts were read the
+> same day.
 
 Sources: [recommended alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html) ·
 [status checks](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitoring-system-instance-status-check.html) ·
@@ -17,6 +17,27 @@ Sources: [recommended alarms](https://docs.aws.amazon.com/AmazonCloudWatch/lates
 | `status_performance` | `StatusCheckFailed_Performance` | failed | 5 min x 2 | P5, P5e, P5en, P6-B200, P6-B300 | Ours |
 | `cpu_credits` | `CPUCreditBalance` | < 10 minutes at full speed | 5 min x 3 | T instances with standard credits | Ours |
 | `group_capacity` | `GroupInServiceCapacity` below `GroupDesiredCapacity` | yes | 1 min x 10 | Groups that publish both | AWS |
+
+## From inside the instance
+
+These appear on instances whose CloudWatch agent already sends the metrics. AWS recommends no numbers, so all are ours.
+
+| Alarm | Linux metric | Windows metric | Fires at |
+| --- | --- | --- | --- |
+| `memory` | `mem_used_percent` | `Memory % Committed Bytes In Use` | > 80% |
+| `swap` | `swap_used_percent` | `Paging File % Usage` | > 50% |
+| `disk_used`, per disk | `disk_used_percent` | 100 minus `LogicalDisk % Free Space` | > 80%, optional warning at 70% |
+| `disk_inodes`, per disk | `disk_inodes_free` / `disk_inodes_total` | none | < 10% free |
+
+All use 5 min x 3, so an agent may report every 5 minutes or faster.
+
+- **The agent must add the instance ID to its metrics** (`append_dimensions` with `InstanceId`). Without it, metrics carry only
+  a host name, and nothing says which instance they belong to.
+- **`disk_inodes` needs both metrics.** AWS's standard agent setup only sends the free number.
+- Temporary and read-only file systems are left out.
+- **A new instance's alarms can take an hour**, because CloudWatch is slow to list new metrics. We check until then.
+- CloudWatch forgets metrics after two weeks of silence. An instance stopped that long loses these alarms and gets them back
+  within an hour of starting.
 
 ## Good to know
 
