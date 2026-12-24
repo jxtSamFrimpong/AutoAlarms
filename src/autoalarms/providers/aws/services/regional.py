@@ -36,6 +36,9 @@ class Regional[F](ABC):
     def dimensions(self, resource: Resource) -> Mapping[str, str]:
         """What identifies the resource in CloudWatch."""
 
+    def namespace_of(self, metric: str) -> str:
+        return self.namespace
+
     def get_resource(self, target: Target, key: ResourceKey) -> Resource | None:
         return next((r for r in self.list_resources(target).resources if r.key == key), None)
 
@@ -48,10 +51,12 @@ class Regional[F](ABC):
     def build(self, resource: Resource, settings: AlarmSettings, name: str) -> AlarmSpec:
         dimensions = self.dimensions(resource)
         if settings.custom:
-            return custom(settings, resource, name, self.namespace, dimensions)
+            space = self.namespace_of(settings.custom.metric)
+            return custom(settings, resource, name, space, dimensions)
         [definition] = [d for d in self.definitions if d.id == settings.rule_id]
         facts = self._known(resource)
-        return built_in(definition, facts, settings, resource, name, self.namespace, dimensions)
+        space = self.namespace_of(definition.metric)
+        return built_in(definition, facts, settings, resource, name, space, dimensions)
 
     def _add(self, resource: Resource, facts: F | None) -> Resource:
         """Remember what is known about a resource. None means it is not ready for alarms."""

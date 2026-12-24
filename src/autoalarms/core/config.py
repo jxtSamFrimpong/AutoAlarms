@@ -215,6 +215,13 @@ def _definitions(service: str) -> dict[str, Any]:
     return definitions
 
 
+def _unless_asked(service: str, document: Mapping[str, Any]) -> list[Match]:
+    """What a service leaves out by default. Members of a group come and go; the group stays."""
+    if service == "ec2" and not document.get("include_group_members", False):
+        return [{"group_member": ["yes"]}]
+    return []
+
+
 def _built_in_ids(service: str) -> set[str]:
     return set(_definitions(service)["rules"]["properties"])
 
@@ -245,7 +252,7 @@ def _build(documents: dict[str, Any]) -> Config:
             name: ServiceConfig(
                 enabled=doc["enabled"],
                 include=doc.get("select", {}).get("include", ()),
-                exclude=doc.get("select", {}).get("exclude", ()),
+                exclude=[*doc.get("select", {}).get("exclude", ()), *_unless_asked(name, doc)],
                 alarms=doc.get("alarms", {}),
                 custom_alarms={
                     alarm: {"level": _default_level(name), **settings}

@@ -53,6 +53,25 @@ locals {
       source      = ["aws.es"]
       detail-type = ["Amazon OpenSearch Service Domain Update Notification"]
     }
+    ec2-instances = {
+      source      = ["aws.ec2"]
+      detail-type = ["EC2 Instance State-change Notification"]
+      detail      = { state = ["running", "shutting-down", "terminated"] }
+    }
+    ec2-groups = {
+      source      = ["aws.autoscaling"]
+      detail-type = ["AWS API Call via CloudTrail"]
+      detail = { eventName = [
+        "CreateAutoScalingGroup", "UpdateAutoScalingGroup", "DeleteAutoScalingGroup",
+        "EnableMetricsCollection", "DisableMetricsCollection",
+        "CreateOrUpdateTags", "DeleteTags",
+      ] }
+    }
+    # Not by ARN as below: that would include every disk, snapshot and network interface.
+    ec2-tags = {
+      source = ["aws.tag"]
+      detail = { service = ["ec2"], resource-type = ["instance"] }
+    }
     tags = {
       source = ["aws.tag"]
       resources = [

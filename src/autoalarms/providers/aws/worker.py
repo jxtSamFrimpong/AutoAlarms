@@ -24,6 +24,7 @@ from autoalarms.providers.aws.clients import Clients
 from autoalarms.providers.aws.events import jobs_from
 from autoalarms.providers.aws.messages import about_alarm, about_run
 from autoalarms.providers.aws.secrets import read_secret
+from autoalarms.providers.aws.services.ec2 import Ec2
 from autoalarms.providers.aws.services.elasticache import ElastiCache
 from autoalarms.providers.aws.services.msk import Msk
 from autoalarms.providers.aws.services.opensearch import OpenSearch
@@ -32,6 +33,7 @@ from autoalarms.providers.aws.services.rds import Rds
 logger = logging.getLogger(__name__)
 
 SERVICES: Mapping[str, Callable[[Clients], Service]] = {
+    "ec2": Ec2,
     "elasticache": ElastiCache,
     "msk": Msk,
     "opensearch": OpenSearch,

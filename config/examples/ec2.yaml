@@ -1,0 +1,16 @@
+version: 1
+enabled: true
+
+# Instances in an auto scaling group are watched through their group. Set this to true to
+# also give each of them its own alarms.
+include_group_members: false
+
+select:
+  exclude:
+    - tags: { env: [sandbox] }
+
+overrides:
+  # Build servers are meant to be busy.
+  - match: { name: ["build-*"] }
+    alarms:
+      cpu: { enabled: false }

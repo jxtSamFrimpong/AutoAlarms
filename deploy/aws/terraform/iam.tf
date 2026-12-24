@@ -43,7 +43,10 @@ resource "aws_iam_role_policy" "function" {
         Effect = "Allow"
         Action = [
           "cloudwatch:DescribeAlarms",
+          "autoscaling:DescribeAutoScalingGroups",
+          "ec2:DescribeInstanceCreditSpecifications",
           "ec2:DescribeInstanceTypes",
+          "ec2:DescribeInstances",
           "elasticache:DescribeCacheClusters",
           "elasticache:DescribeReplicationGroups",
           "elasticache:DescribeServerlessCaches",

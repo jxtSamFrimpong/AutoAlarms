@@ -56,6 +56,15 @@ _REGIONAL = {
 }
 """Services checked a region at a time: the API calls and the announcements worth reacting to."""
 _CACHE_KINDS = {"cluster", "replicationgroup", "serverlesscache"}
+INSTANCE_STATES = frozenset({"running", "shutting-down", "terminated"})
+"""A resized instance was stopped first, so ``running`` also covers that."""
+GROUP_CALLS = frozenset(
+    {
+        *("CreateAutoScalingGroup", "UpdateAutoScalingGroup", "DeleteAutoScalingGroup"),
+        *("EnableMetricsCollection", "DisableMetricsCollection"),
+        *("CreateOrUpdateTags", "DeleteTags"),
+    }
+)
 _RDS_KINDS = {"db": "instance", "cluster": "cluster"}
 
 
@@ -78,10 +87,21 @@ def jobs_from(
             return _known([Job(service, _origin(event))], account, regions)
         return []
 
+    if source == "aws.autoscaling" and detail.get("eventName") in GROUP_CALLS:
+        if detail.get("errorCode"):
+            return []
+        asked = detail.get("requestParameters") or {}
+        names = {
+            asked.get("autoScalingGroupName"),
+            *(t.get("resourceId") for t in asked.get("tags", ())),
+        }
+        groups = [ResourceKey("group", n) for n in sorted(filter(None, names))]
+        return _known([Job("ec2", _origin(event), g) for g in groups], account, regions)
+
     arns: list[str] = []
     if source == "aws.rds" and detail.get("EventID") in RDS_EVENT_IDS:
         arns = [detail.get("SourceArn", "")]
-    elif source == "aws.tag":
+    elif source == "aws.tag" or (source == "aws.ec2" and detail.get("state") in INSTANCE_STATES):
         arns = list(event.get("resources", ()))
     elif source == "aws.rds" and detail.get("eventName") in (
         "AddTagsToResource",
@@ -110,6 +130,9 @@ def _job(arn: str) -> Job | None:
         return Job("msk", Target(parts[4], parts[3]))
     if len(parts) == 6 and parts[2] == "es" and parts[5].startswith("domain/"):
         return Job("opensearch", Target(parts[4], parts[3]))
+    if len(parts) == 6 and parts[2] == "ec2" and parts[5].startswith("instance/"):
+        key = ResourceKey("instance", parts[5].removeprefix("instance/"))
+        return Job("ec2", Target(parts[4], parts[3]), key)
     if len(parts) == 7 and parts[2] == "elasticache" and parts[5] in _CACHE_KINDS:
         return Job("elasticache", Target(parts[4], parts[3]))
     if len(parts) != 7 or parts[2] != "rds" or parts[5] not in _RDS_KINDS:

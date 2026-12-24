@@ -11,6 +11,7 @@ EVENTS = Path(__file__).parents[1] / "fixtures/events"
 ACCOUNT = "123456789012"
 HOME = Target(ACCOUNT, "eu-west-1")
 SHOP = [Job("rds", HOME, ResourceKey("instance", "shop"), follow=True)]
+INSTANCE = ResourceKey("instance", "i-1234567890abcdef0")
 ALL = [Job("rds", HOME), Job("rds", Target(ACCOUNT, "us-east-1"))]
 
 
@@ -26,12 +27,15 @@ def jobs(name, account=ACCOUNT, regions=("eu-west-1", "us-east-1")):
         ("rds_instance_stopped", []),
         ("rds_cluster_created", [Job("rds", HOME, ResourceKey("cluster", "c"), follow=True)]),
         ("tag_change", SHOP),
-        ("tag_change_ec2", []),
+        ("tag_change_volume", []),
         ("tags_added_via_cloudtrail", SHOP),
         ("msk_cluster_created", [Job("msk", HOME)]),
         ("tag_change_msk", [Job("msk", HOME)]),
         ("elasticache_group_modified", [Job("elasticache", HOME)]),
         ("opensearch_domain_updated", [Job("opensearch", HOME)]),
+        ("ec2_instance_running", [Job("ec2", HOME, INSTANCE)]),
+        ("tag_change_ec2", [Job("ec2", HOME, INSTANCE)]),
+        ("ec2_group_updated", [Job("ec2", HOME, ResourceKey("group", "shop"))]),
         ("schedule", ALL),
         ("config_uploaded", ALL),
     ],
@@ -40,6 +44,11 @@ def test_events_become_jobs(event, expected):
     assert jobs(event) == expected
 
 
+DELETED = {
+    "eventName": "DeleteAutoScalingGroup",
+    "requestParameters": {"autoScalingGroupName": "a"},
+}
+TWO_TAGS = [{"resourceId": name, "key": "env"} for name in ("a", "b", "a")]
 UPDATED = "Amazon OpenSearch Service Domain Update Notification"
 
 
@@ -62,6 +71,29 @@ def test_announcements_and_tags_of_regional_services(event, service):
     event["resources"] = [f"arn:aws:{arn}" for arn in arns]
     expected = [Job(service, HOME)] if service else []
     assert jobs_from(event, ACCOUNT, ["eu-west-1"], []) == expected
+
+
+@pytest.mark.parametrize(
+    ("detail", "groups"),
+    [
+        ({"eventName": "CreateOrUpdateTags", "requestParameters": {"tags": TWO_TAGS}}, ["a", "b"]),
+        ({**DELETED, "errorCode": "AccessDenied"}, []),
+        (DELETED, ["a"]),
+        ({**DELETED, "eventName": "SetDesiredCapacity"}, []),
+        ({"eventName": "UpdateAutoScalingGroup", "requestParameters": None}, []),
+    ],
+)
+def test_calls_about_groups(detail, groups):
+    event = {"source": "aws.autoscaling", "account": ACCOUNT, "region": "eu-west-1"}
+    jobs = jobs_from({**event, "detail": detail}, ACCOUNT, ["eu-west-1"], [])
+    assert [j.only.name for j in jobs] == groups
+
+
+@pytest.mark.parametrize("state", ["pending", "stopping", "stopped"])
+def test_states_that_change_no_alarm(state):
+    event = json.loads((EVENTS / "ec2_instance_running.json").read_text())
+    event["detail"]["state"] = state
+    assert jobs_from(event, ACCOUNT, ["eu-west-1"], []) == []
 
 
 def test_a_refused_msk_call_is_ignored():

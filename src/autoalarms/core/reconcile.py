@@ -104,7 +104,11 @@ def reconcile(
         obsolete = [
             alarm
             for name, alarm in existing.items()
-            if name not in desired and alarm.owned and alarm.spec.resource not in undecided
+            if name not in desired
+            and alarm.owned
+            and alarm.spec.resource not in undecided
+            # Names may contain slashes, so "shop" also lists the alarms of "shop/web".
+            and only in (None, alarm.spec.resource)
         ]
         _retire(config, store, target, obsolete, report)
     return report

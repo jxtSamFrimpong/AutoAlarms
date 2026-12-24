@@ -22,7 +22,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 | --- | --- | --- |
 | `name` | Resource name | `["payments-*"]` |
 | `tags` | Tag values; `["*"]` means any value | `{ env: [prod, staging] }` |
-| `engine` | Engine (not for MSK) | `[postgres]` |
+| `engine` | Engine (not for MSK or EC2) | `[postgres]` |
 | `broker_type` | `standard`, `express` or `serverless` (MSK only) | `[standard]` |
 | `regions` | Region | `[eu-west-1]` |
 
@@ -35,6 +35,7 @@ That covers every RDS database in one region with the default alarms. Add channe
 7. For Aurora, a cluster and its instances are matched separately.
 8. For MSK, a cluster's name and tags also match its brokers. Name one broker as `orders/1`.
 9. For ElastiCache, a replication group's name and tags also match its nodes, such as `shop-001`.
+10. For EC2, `name` matches the instance ID, the Name tag, or the auto scaling group it belongs to.
 
 ## Choosing alarms
 
@@ -178,6 +179,23 @@ Some of these apply only to certain engines and sizes. Sources and conditions ar
 
 Some of these apply only to domains with master nodes, warm or cold storage, or encryption. Sources and conditions are in
 [alarms_opensearch.md](alarms_opensearch.md).
+
+### EC2 alarms
+
+| Alarm | Unit | Default | On each |
+| --- | --- | --- | --- |
+| `cpu` | percent | 80 | instance and group |
+| `status_system` | 1 means yes | 1 | instance |
+| `status_instance` | 1 means yes | 1 | instance |
+| `status_disks` | 1 means yes | 1 | instance |
+| `status_performance` | 1 means yes | 1 | instance |
+| `cpu_credits` | minutes at full speed | 10 | instance |
+| `group_capacity` | 1 means yes | 1 | group |
+
+Sources and conditions are in [alarms_ec2.md](alarms_ec2.md). Custom alarms are for each instance unless they say `level: group`.
+
+**Instances in an auto scaling group** get no alarms of their own, because groups replace them all the time. The group has alarms
+instead. To have both, write `include_group_members: true` at the top level of `ec2.yaml`.
 
 ### All services
 

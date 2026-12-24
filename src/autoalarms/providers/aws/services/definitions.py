@@ -93,7 +93,7 @@ def built_in[F](
         datapoints_to_alarm=settings.datapoints_to_alarm,
         when_missing="missing",
         severity=settings.severity,
-        description=f"{resource.name}: {definition.summary} Threshold: {origin}.",
+        description=f"{resource.title}: {definition.summary} Threshold: {origin}.",
         expression=definition.expression,
         inputs=definition.inputs,
     )
@@ -122,5 +122,5 @@ def custom(
         datapoints_to_alarm=settings.datapoints_to_alarm,
         when_missing=settings.custom.when_missing,
         severity=settings.severity,
-        description=f"Custom alarm {settings.rule_id} on {resource.name}.",
+        description=f"Custom alarm {settings.rule_id} on {resource.title}.",
     )

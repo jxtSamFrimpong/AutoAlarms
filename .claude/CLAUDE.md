@@ -1,7 +1,7 @@
 # CLAUDE.md — AutoAlarms Knowledge Base
 
 > **Last Updated**: 2026-12-23
-> **Status**: 🔄 **Phase 03: MSK, ElastiCache and OpenSearch built (WS_12). Still waiting for the first real deployment, by the user.**
+> **Status**: 🔄 **Phase 03: all five services have alarms (WS_13). Still waiting for the first real deployment, by the user.**
 
 ---
 
@@ -14,8 +14,8 @@ AWS first, then GCP and Azure.
 - **`docs/references/vision.md`**: what we are building and why.
 - **`docs/references/design.md`**: architecture, the **source of truth**. Read it before any design choice.
 - **`docs/references/config.md`**: the configuration format users write.
-- **`docs/references/alarms_rds.md`** **`alarms_msk.md`**, **`alarms_elasticache.md`** and
-  **`alarms_opensearch.md`**: metrics, thresholds, sources and caveats.
+- **`docs/references/alarms_rds.md`** **`alarms_msk.md`**, **`alarms_elasticache.md`** **`alarms_opensearch.md`** and
+  **`alarms_ec2.md`**: metrics, thresholds, sources and caveats.
 - **`docs/references/legacy.md`**: what the old code did, and the bugs we must not repeat.
 - **`docs/README.md`**: how planning works here (phase → workstream → task).
 
@@ -107,10 +107,11 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 - **Phase 02 (WS_06 to WS_09)**: RDS end to end, with chat messages and a Terraform module. Not yet run on real AWS.
 - **WS_10 and WS_11**: MSK and ElastiCache. Changes in progress are checked again until they finish.
 - **WS_12**: OpenSearch.
+- **WS_13**: EC2 instances and auto scaling groups, on `dev/ws13-ec2`. Nothing is installed on instances.
 
 **What is being worked on**:
 
-- Planning EC2, on `dev/ws13-ec2-plan`: `docs/references/ec2_plan.md`. Nothing built yet.
+- Nothing in progress. The plan for the rest of EC2 is `docs/references/ec2_plan.md`.
 
 **Active task trackers**:
 
@@ -119,7 +120,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What is next**:
 
 1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. WS_13: EC2 alarms that need no agent, once the user has answered the open questions.
+2. WS_14: EC2 memory and disk alarms from agents that are already installed.
 
 **Resolved decisions**:
 
@@ -162,7 +163,10 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   alarms alone [DECIDED, user].** This includes the alarms of a resource that was just deleted. _Rejected: deleting
   by default, and an exception for confirmed deletions._
 
+- **D-EC2-GROUPS: an auto scaling group gets alarms instead of its instances [DECIDED, user, 2026-12-24].** Users can turn
+  on alarms per instance. _Rejected: per instance by default._
+
 **Open decisions for user**:
 
-- **EC2-Q1 to EC2-Q5** in `docs/references/ec2_plan.md`: auto scaling groups, agents off by default, config format, order
-  of agents, and which product "simple observability" is. Q1 blocks WS_13; the others block WS_15 and later.
+- **EC2-Q2 to EC2-Q4** in `docs/references/ec2_plan.md`: agents off by default, config format, order of agents. They block
+  WS_15 and later.

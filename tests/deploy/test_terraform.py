@@ -20,6 +20,8 @@ from moto.server import ThreadedMotoServer
 
 from autoalarms.providers.aws.events import (
     ELASTICACHE_CALLS,
+    GROUP_CALLS,
+    INSTANCE_STATES,
     MSK_CALLS,
     OPENSEARCH_CALLS,
     RDS_EVENT_IDS,
@@ -228,7 +230,7 @@ def test_tag_changes_arrive_in_both_forms(deployed):
     for name in ("tag_change", "tags_added_via_cloudtrail"):
         deployed.happen(name)
         assert deployed.work()["handled"] == 2, name
-    deployed.happen("tag_change_ec2")
+    deployed.happen("tag_change_volume")
     assert deployed.work()["handled"] == 0
 
 
@@ -239,6 +241,9 @@ def test_events_of_the_other_services_arrive(deployed):
         "tag_change_msk",
         "elasticache_group_modified",
         "opensearch_domain_updated",
+        "ec2_instance_running",
+        "ec2_group_updated",
+        "tag_change_ec2",
     ):
         deployed.happen(name)
         assert deployed.work()["handled"] == 2, name
@@ -307,4 +312,7 @@ def test_the_rules_and_the_function_agree_on_events():
     assert calls("msk = {", "elasticache = {") == MSK_CALLS
     assert calls("elasticache = {", "elasticache-news = {") == ELASTICACHE_CALLS
     assert calls("opensearch = {", "opensearch-news = {") == OPENSEARCH_CALLS
+    assert calls("ec2-groups = {", "ec2-tags = {") == GROUP_CALLS
+    states = text.split("detail      = { state = [")[1].split("]")[0]
+    assert set(re.findall(r'"([a-z-]+)"', states)) == INSTANCE_STATES
     assert set(re.findall(r"RDS-EVENT-\d+", text)) == RDS_EVENT_IDS

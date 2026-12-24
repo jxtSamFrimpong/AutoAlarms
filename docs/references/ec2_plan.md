@@ -1,6 +1,6 @@
 # EC2 Plan
 
-> **Status**: Proposed 2026-12-24. Nothing here is built. Open questions are at the end.
+> **Status**: Planned 2026-12-24. WS_13 is built; see [alarms_ec2.md](alarms_ec2.md). One question is open, at the end.
 
 EC2 differs from the other services. AWS sees an instance from outside: CPU, network, status checks. Memory and disk
 usage are only visible from inside, so something must run on the instance. This splits the work into two separate jobs:
@@ -21,7 +21,7 @@ They only meet in CloudWatch: the alarm job uses whatever agent metrics exist an
 | `status_instance` | `StatusCheckFailed_Instance` | failed, 5 min x 2 | Every instance | AWS, see below |
 | `status_disks` | `StatusCheckFailed_AttachedEBS` | failed, 1 min x 10 | Nitro instances | AWS |
 | `status_performance` | `StatusCheckFailed_Performance` | failed, 5 min x 2 | GPU families that report it | Ours |
-| `cpu_credits` | `CPUCreditBalance` | almost used up, number to settle | Burstable instances in standard mode | Ours |
+| `cpu_credits` | `CPUCreditBalance` | less than 10 minutes at full speed | Burstable instances in standard mode | Ours |
 
 AWS recommends one alarm on the combined `StatusCheckFailed`. We split it with the same timing, because the response
 differs: a system failure is AWS's to fix, or solved by moving the instance; an instance failure is the user's.
@@ -199,12 +199,13 @@ itself need real instances.
 
 ## Open questions for the user
 
-1. **EC2-Q1**: Auto scaling groups: alarms on the group instead of each instance? _Lean: yes._
-2. **EC2-Q2**: Installing agents: off by default, with its own Terraform switch? _Lean: yes. This narrows D-DEFAULT-ON
+1. ~~**EC2-Q1**: Auto scaling groups: alarms on the group instead of each instance?~~ **Yes** (user, 2026-12-24). Users can
+   turn on alarms per instance; those of deleted instances are then reported or deleted, depending on the mode.
+2. **EC2-Q2**: Installing agents (all of them, CloudWatch included): off by default, with its own Terraform switch? _Lean: yes. This narrows D-DEFAULT-ON
    to alarms._
 3. **EC2-Q3**: `ec2.yaml` as the only file, with own JSON or an existing parameter as the way out? _Lean: yes._
 4. **EC2-Q4**: Order of agents: CloudWatch, Datadog, New Relic, OpenObserve, Prometheus, Simple Observability? _Lean: yes._
-5. **EC2-Q5**: Is "simple observability" the product at simpleobservability.com?
+5. ~~**EC2-Q5**: Is "simple observability" the product at simpleobservability.com?~~ **Yes** (user, 2026-12-24).
 
 ## Sources
 

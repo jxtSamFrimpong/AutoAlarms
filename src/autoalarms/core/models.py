@@ -32,6 +32,8 @@ class Resource:
     """Normalised facts used for matching, such as ``engine``."""
     parent: str = ""
     """Name of the resource this one is part of. Patterns for the parent also match this one."""
+    label: str = ""
+    """What people call it, if its name is an ID. May change or be shared. Patterns match it too."""
     has_parts: bool = True
     """False if this kind of resource normally has parts, such as brokers, but this one has none."""
     changing: bool = False
@@ -40,6 +42,10 @@ class Resource:
     @property
     def key(self) -> "ResourceKey":
         return ResourceKey(self.kind, self.name)
+
+    @property
+    def title(self) -> str:
+        return f"{self.label} ({self.name})" if self.label else self.name
 
 
 @dataclass(frozen=True)

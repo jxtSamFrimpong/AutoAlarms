@@ -74,7 +74,7 @@ would be. When you are happy, remove `dry_run` and apply again.
 
 ## What it may do in your account
 
-It can read RDS databases, MSK clusters, ElastiCache caches, OpenSearch domains, instance types, alarms and tags. It can only create, change or delete alarms whose name
+It can read RDS databases, MSK clusters, ElastiCache caches, OpenSearch domains, EC2 instances, auto scaling groups, instance types, alarms and tags. It can only create, change or delete alarms whose name
 starts with your `alarm_prefix`; the IAM policy enforces that. It can read only the secrets your config names.
 
 ## Removing it

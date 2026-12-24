@@ -1,0 +1,21 @@
+{
+  "version": "0",
+  "id": "844e2571-85d4-695f-b930-0153b71dcb42",
+  "detail-type": "Tag Change on Resource",
+  "source": "aws.tag",
+  "account": "123456789012",
+  "time": "2026-12-23T12:00:00Z",
+  "region": "eu-west-1",
+  "resources": [
+    "arn:aws:ec2:eu-west-1:123456789012:volume/vol-1234567890abcdef0"
+  ],
+  "detail": {
+    "changed-tag-keys": [
+      "env"
+    ],
+    "tags": {},
+    "service": "ec2",
+    "resource-type": "volume",
+    "version": 1
+  }
+}

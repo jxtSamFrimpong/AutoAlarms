@@ -15,6 +15,7 @@ class Capacity:
     vcpus: int
     network_bytes: float | None
     """Bytes per second it can sustain."""
+    nitro: bool = False
 
 
 class Hardware:
@@ -49,4 +50,5 @@ class Hardware:
             memory_bytes=found["MemoryInfo"]["SizeInMiB"] * 1024**2 * extra,
             vcpus=found["VCpuInfo"]["DefaultVCpus"],
             network_bytes=gigabits * 1e9 / 8 or None,
+            nitro=found.get("Hypervisor") == "nitro",
         )

@@ -7,7 +7,7 @@
   "time": "2026-12-23T12:00:00Z",
   "region": "eu-west-1",
   "resources": [
-    "arn:aws:ec2:eu-west-1:123456789012:instance/i-0abc"
+    "arn:aws:ec2:eu-west-1:123456789012:instance/i-1234567890abcdef0"
   ],
   "detail": {
     "changed-tag-keys": [
