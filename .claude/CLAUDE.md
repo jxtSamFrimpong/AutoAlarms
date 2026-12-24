@@ -106,11 +106,11 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
   tested without an AWS account.
 - **Phase 02 (WS_06 to WS_09)**: RDS end to end, with chat messages and a Terraform module. Not yet run on real AWS.
 - **WS_10 and WS_11**: MSK and ElastiCache. Changes in progress are checked again until they finish.
-- **WS_12**: OpenSearch, on `dev/ws12-opensearch`.
+- **WS_12**: OpenSearch.
 
 **What is being worked on**:
 
-- Nothing in progress.
+- Planning EC2, on `dev/ws13-ec2-plan`: `docs/references/ec2_plan.md`. Nothing built yet.
 
 **Active task trackers**:
 
@@ -119,7 +119,7 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 **What is next**:
 
 1. First real deployment, by the user, following `docs/deploy-aws.md`. Fix what it reveals, then close phase 02.
-2. WS_13: EC2 (`docs/phases/03_more_services.md`).
+2. WS_13: EC2 alarms that need no agent, once the user has answered the open questions.
 
 **Resolved decisions**:
 
@@ -164,4 +164,5 @@ Keep at most **2** dated Resolved blocks here. `/house-keeping` moves older ones
 
 **Open decisions for user**:
 
-- None
+- **EC2-Q1 to EC2-Q5** in `docs/references/ec2_plan.md`: auto scaling groups, agents off by default, config format, order
+  of agents, and which product "simple observability" is. Q1 blocks WS_13; the others block WS_15 and later.

@@ -8,6 +8,7 @@ the user's agreement.
 - **Dashboards** _(proposed)_. Why: alarms prove the reconcile engine first. Revisit when: phase 03 is done.
 - **Installing the CloudWatch or Datadog agents** _(proposed)_. Why: a separate product concern that needs
   far wider permissions. Revisit when: users ask for memory and disk alarms on EC2.
+  **Asked for on 2026-12-24**; see `../references/ec2_plan.md`.
 - **Monitoring other accounts** (decided 2026-12-23). Why: v1 proves the engine on one account. How: the hub
   assumes a role per target; see "Reach" in `../references/design.md`. Revisit when: v1.0 ships.
 - **Correcting hand edits immediately** (decided 2026-12-23). Why: the weekly refresh is enough. How: react to

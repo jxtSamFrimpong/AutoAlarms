@@ -13,7 +13,13 @@
 | [WS_10](../workstreams/ws10_msk.md) | MSK | ✅ Completed |
 | [WS_11](../workstreams/ws11_elasticache.md) | ElastiCache | ✅ Completed |
 | [WS_12](../workstreams/ws12_opensearch.md) | OpenSearch | ✅ Completed |
-| WS_13 | EC2 | ⬚ Not started |
+| WS_13 | EC2 and auto scaling group alarms | 📝 Proposed |
+| WS_14 | EC2 memory, disk and swap alarms | 📝 Proposed |
+| WS_15 | Installing the CloudWatch agent | 📝 Proposed |
+| WS_16 | Datadog and New Relic | 📝 Proposed |
+| WS_17 | OpenObserve, Prometheus, Simple Observability | 📝 Proposed |
+
+WS_13 to WS_17 are planned in [ec2_plan.md](../references/ec2_plan.md).
 
 ## What a new service needs
 
